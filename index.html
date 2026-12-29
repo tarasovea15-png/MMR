@@ -1,0 +1,1587 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Дверь Игр</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',sans-serif;background:#050208;color:#e8d8d8;min-height:100vh;overflow-x:hidden}
+#corridor{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px 20px;background:radial-gradient(ellipse at 50% 100%,#3a0a0a 0,transparent 55%),#050208;overflow:hidden;position:relative}
+h1{color:#c80000;text-shadow:0 0 10px #f00,0 0 30px #8b0000;font-size:clamp(2rem,7vw,4rem);letter-spacing:4px;margin-bottom:8px;text-align:center}
+.subtitle{color:#8a6060;font-style:italic;margin-bottom:20px;text-align:center;max-width:640px}
+.monsters{display:flex;gap:50px;flex-wrap:wrap;justify-content:center;margin-bottom:20px;perspective:1000px}
+.monster{width:180px;text-align:center;transition:transform .4s;position:relative;cursor:pointer}
+.monster:hover{transform:scale(1.15) translateY(-15px)}
+.monster:hover svg{filter:drop-shadow(0 0 40px #f00) drop-shadow(0 0 80px #8b0000)}
+.monster svg{width:100%;height:auto;filter:drop-shadow(0 0 20px currentColor) drop-shadow(0 0 40px currentColor);animation:monsterFloat 4s ease-in-out infinite;transition:filter .4s}
+.monster:nth-child(2) svg{animation-delay:.7s}
+.monster:nth-child(3) svg{animation-delay:1.4s}
+@keyframes monsterFloat{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-15px) rotate(1deg)}}
+.monster .name{margin-top:8px;font-size:1rem;letter-spacing:4px;font-weight:bold;color:#b08080;text-shadow:0 0 15px currentColor,0 0 30px currentColor}
+.m1{color:#c80000}.m2{color:#7a00c8}.m3{color:#00a8c8}
+.dialogue-box{max-width:700px;width:100%;background:linear-gradient(135deg,#1a0000,#2a0505);border:2px solid #c80000;border-radius:16px;padding:22px 26px;margin-bottom:20px;box-shadow:0 0 50px rgba(200,0,0,.6);position:relative;z-index:10}
+.dialogue-speaker{color:#ff4040;font-weight:bold;margin-bottom:8px}
+.dialogue-text{color:#e0c0c0;line-height:1.6;font-style:italic;min-height:50px}
+.dialogue-choices{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;justify-content:center}
+.choice-btn{background:linear-gradient(135deg,#3a0a0a,#1a0000);border:2px solid #8b0000;color:#ff8080;padding:10px 20px;border-radius:10px;cursor:pointer;font-weight:bold;font-size:.95rem}
+.choice-btn:hover{background:linear-gradient(135deg,#8b0000,#c80000);color:#fff;box-shadow:0 0 20px rgba(255,0,0,.8)}
+
+.door-wrap{width:260px;height:380px;cursor:pointer;perspective:1200px;position:relative;z-index:10;transition:transform 1.2s cubic-bezier(.5,0,.3,1)}
+.door-wrap.zooming{transform:translateZ(600px) scale(3.5)}
+.door{position:absolute;inset:0;background:linear-gradient(135deg,#3a0a0a,#1a0000);border:6px solid #8b0000;border-radius:14px 14px 0 0;box-shadow:0 0 60px rgba(200,0,0,.6),inset 0 0 50px rgba(0,0,0,.8);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:transform .9s;transform-origin:left center;overflow:hidden}
+.door.open{transform:rotateY(-120deg)}
+.door .knob{position:absolute;right:28px;top:50%;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#ff4040,#8b0000);box-shadow:0 0 25px #f00}
+.door .label{font-size:1.6rem;font-weight:bold;color:#ff2020;text-shadow:0 0 10px #f00;text-align:center;letter-spacing:3px}
+.door .hint{font-size:.8rem;color:#c08080;margin-top:12px}
+.blackhole{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .8s;pointer-events:none;overflow:hidden;border-radius:14px 14px 0 0;z-index:5}
+.blackhole.active{opacity:1}
+.blackhole-bg{position:absolute;inset:0;background:radial-gradient(circle,#000 0%,#1a0000 30%,#000 70%)}
+.blackhole-core{position:absolute;width:80px;height:80px;border-radius:50%;background:radial-gradient(circle,#000 0%,#000 30%,rgba(80,0,80,0.8) 60%,rgba(200,0,200,0.6) 80%,transparent 100%);box-shadow:0 0 60px rgba(200,0,200,0.6);animation:bhSwirl 3s linear infinite}
+@keyframes bhSwirl{from{transform:rotate(0) scale(1)}50%{transform:rotate(180deg) scale(1.1)}to{transform:rotate(360deg) scale(1)}}
+.blackhole-ring{position:absolute;border-radius:50%;border:2px solid rgba(255,0,255,0.4);animation:bhRing 2.5s ease-out infinite}
+.blackhole-ring:nth-child(2){width:140px;height:140px}
+.blackhole-ring:nth-child(3){width:190px;height:190px;animation-delay:.6s}
+.blackhole-ring:nth-child(4){width:250px;height:250px;animation-delay:1.2s}
+.blackhole-ring:nth-child(5){width:320px;height:320px;animation-delay:1.8s}
+@keyframes bhRing{0%{transform:scale(0.3);opacity:1}100%{transform:scale(1.8);opacity:0}}
+.blackhole-text{position:absolute;bottom:30px;left:0;right:0;text-align:center;color:#ff00ff;font-size:.8rem;letter-spacing:3px;text-shadow:0 0 10px #f0f}
+.door-glow{position:absolute;inset:-40px;background:radial-gradient(circle,rgba(200,0,0,.5),transparent 70%);border-radius:20px;z-index:1;animation:glowPulse 2s infinite}
+@keyframes glowPulse{0%,100%{opacity:.5;transform:scale(1)}50%{opacity:1;transform:scale(1.08)}}
+
+#transitionScreen{position:fixed;inset:0;background:#000;z-index:500;display:none;align-items:center;justify-content:center;opacity:0;transition:opacity .8s}
+#transitionScreen.active{display:flex}
+#transitionScreen.visible{opacity:1}
+#transitionScreen .bh-final{width:60vw;height:60vw;max-width:600px;max-height:600px;border-radius:50%;background:radial-gradient(circle,#000 0%,#000 30%,rgba(80,0,80,0.8) 60%,rgba(200,0,200,0.6) 80%,transparent 100%);box-shadow:0 0 100px rgba(200,0,200,0.8);animation:bhSwirl 3s linear infinite}
+
+#gameRoom{display:none;min-height:100vh;padding:30px 20px;background:#050208}
+#gameRoom.active{display:block}
+.room-header{display:flex;justify-content:space-between;align-items:center;max-width:920px;margin:0 auto 30px;flex-wrap:wrap;gap:15px}
+.room-title{font-size:2rem;color:#ff2020;text-shadow:0 0 15px #f00}
+.back-btn{background:linear-gradient(135deg,#8b0000,#4a0000);border:2px solid #c80000;color:#ff8080;padding:10px 24px;border-radius:25px;cursor:pointer;font-weight:bold}
+.games-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:25px;max-width:920px;margin:0 auto}
+.game-card{background:linear-gradient(135deg,#1a0000,#2a0505);border:2px solid rgba(200,0,0,.4);border-radius:16px;padding:25px;cursor:pointer;transition:transform .3s,box-shadow .3s}
+.game-card:hover{transform:translateY(-8px);border-color:#f00;box-shadow:0 10px 40px rgba(255,0,0,.5)}
+.game-card .icon{font-size:2.5rem;margin-bottom:12px}
+.game-card h3{color:#ff4040;margin-bottom:8px}
+.game-card p{color:#a08080;font-size:.9rem}
+.game-card .tag{display:inline-block;margin-top:12px;padding:4px 12px;border-radius:12px;font-size:.75rem;background:rgba(200,0,0,.2);color:#ff8080;border:1px solid rgba(200,0,0,.4)}
+.game-modal{position:fixed;inset:0;background:rgba(5,0,0,.95);display:none;align-items:center;justify-content:center;z-index:100;padding:20px}
+.game-modal.active{display:flex}
+.modal-content{background:linear-gradient(135deg,#1a0000,#2a0505);border:2px solid #c80000;border-radius:20px;padding:30px;max-width:720px;width:100%;max-height:92vh;overflow-y:auto;position:relative}
+.modal-close{position:absolute;top:15px;right:15px;background:rgba(200,0,0,.2);border:1px solid #c80000;color:#ff4040;width:35px;height:35px;border-radius:50%;cursor:pointer;font-size:1.2rem;z-index:20}
+.modal-content h2{color:#ff2020;margin-bottom:20px;text-align:center;text-shadow:0 0 15px #f00}
+.btn{background:linear-gradient(135deg,#c80000,#7c0000);border:2px solid #ff4040;color:#fff;padding:12px 28px;border-radius:25px;cursor:pointer;font-weight:bold;margin:5px}
+.btn:hover{box-shadow:0 0 35px rgba(255,0,0,.9)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.game-text{text-align:center;color:#c09090;margin:15px 0;line-height:1.6}
+.game-big{text-align:center;font-size:2.5rem;color:#ff4040;margin:20px 0;text-shadow:0 0 20px rgba(255,0,0,.8)}
+.monster-speech{text-align:center;color:#ff6060;font-style:italic;margin:15px 0;min-height:1.5em;font-size:.95rem}
+.memory-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:360px;margin:20px auto}
+.memory-card{aspect-ratio:1;background:linear-gradient(135deg,#3a0a0a,#1a0000);border:2px solid #8b0000;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.8rem;cursor:pointer;user-select:none}
+.memory-card.flipped{background:linear-gradient(135deg,#8b0000,#c80000)}
+.memory-card.matched{background:linear-gradient(135deg,#00a8c8,#0e7490);cursor:default;opacity:.85}
+.guess-input{display:block;margin:15px auto;padding:12px 20px;font-size:1.2rem;width:200px;text-align:center;background:#0a0000;border:2px solid #8b0000;border-radius:12px;color:#ff8080;outline:none}
+#horrorCanvas{display:block;margin:0 auto;border:2px solid #c80000;border-radius:10px;background:#000;max-width:100%;box-shadow:0 0 40px rgba(200,0,0,.6);cursor:crosshair}
+body.locked #horrorCanvas{cursor:none}
+.horror-hud{display:flex;justify-content:space-between;max-width:640px;margin:10px auto;color:#ff4040;font-weight:bold;flex-wrap:wrap;gap:10px}
+.controls{display:flex;gap:30px;justify-content:center;align-items:center;margin:15px auto;flex-wrap:wrap}
+.ctrl-group{display:grid;grid-template-columns:repeat(3,60px);grid-template-rows:repeat(2,60px);gap:6px}
+.ctrl-btn{background:linear-gradient(135deg,#3a0a0a,#1a0000);border:2px solid #8b0000;color:#ff4040;font-size:1.5rem;border-radius:10px;cursor:pointer;font-weight:bold;user-select:none;-webkit-tap-highlight-color:transparent}
+.ctrl-btn:active,.ctrl-btn.pressed{background:#c80000;color:#fff}
+.ctrl-up{grid-column:2;grid-row:1}
+.ctrl-left{grid-column:1;grid-row:2}
+.ctrl-down{grid-column:2;grid-row:2}
+.ctrl-right{grid-column:3;grid-row:2}
+.heartbeat-overlay{position:fixed;inset:0;pointer-events:none;z-index:50;box-shadow:inset 0 0 150px rgba(255,0,0,0);transition:opacity .3s}
+.canvas-wrapper{position:relative;max-width:640px;margin:0 auto}
+.mouse-info{text-align:center;color:#ff8080;font-size:.85rem;margin:8px auto}
+.wasd-hint{display:flex;justify-content:center;gap:8px;margin:10px auto;flex-wrap:wrap}
+.wasd-key{width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#1a0000,#2a0505);border:2px solid #8b0000;border-radius:8px;color:#ff4040;font-weight:bold;font-size:1.2rem;transition:all .1s}
+.wasd-key.active{background:#c80000;color:#fff;border-color:#ff4040;box-shadow:0 0 20px rgba(255,0,0,.8)}
+.jumpscare-overlay{position:fixed;inset:0;background:#000;z-index:200;display:none;align-items:center;justify-content:center;overflow:hidden}
+.jumpscare-overlay.active{display:flex}
+.jumpscare-face{width:100vh;height:100vh;max-width:100vw;max-height:100vh;animation:jumpscareShake .1s infinite}
+@keyframes jumpscareShake{0%{transform:translate(0,0) scale(1)}25%{transform:translate(-10px,5px) scale(1.05)}50%{transform:translate(10px,-5px) scale(1)}75%{transform:translate(-5px,-10px) scale(1.08)}100%{transform:translate(5px,10px) scale(1)}}
+.jumpscare-flash{position:fixed;inset:0;background:#ff0000;z-index:201;pointer-events:none;opacity:0;animation:flashAnim .3s infinite}
+@keyframes flashAnim{0%,100%{opacity:0}50%{opacity:.7}}
+body.horror-fullscreen #gameRoom{padding:0}
+body.horror-fullscreen .room-header,
+body.horror-fullscreen .horror-hud,
+body.horror-fullscreen .wasd-hint,
+body.horror-fullscreen .mouse-info,
+body.horror-fullscreen .controls{display:none}
+body.horror-fullscreen .modal-content{max-width:100%;width:100%;max-height:100vh;height:100vh;border-radius:0;padding:0}
+body.horror-fullscreen #horrorCanvas{width:100vw;height:100vh;border-radius:0;border:none;max-width:none}
+body.horror-fullscreen .fs-btn{position:fixed;top:15px;left:15px;z-index:1000}
+.fs-btn{position:absolute;top:15px;left:15px;z-index:40;background:rgba(200,0,0,.3);border:2px solid #ff4040;color:#ff4040;width:45px;height:45px;border-radius:50%;cursor:pointer;font-size:1.3rem;display:flex;align-items:center;justify-content:center}
+.fs-btn:hover{background:rgba(200,0,0,.6);color:#fff}
+
+/* КЛИКЕР */
+.clicker-wrap{position:relative;width:100%;min-height:520px;user-select:none;overflow:hidden;border-radius:12px}
+#clickerTarget{width:200px;height:200px;margin:20px auto;display:block;cursor:pointer;transition:transform .08s;position:relative;z-index:5;filter:drop-shadow(0 0 30px #c80000)}
+#clickerTarget:active{transform:scale(0.85)}
+#clickerTarget.hit{animation:monsterHit .15s}
+@keyframes monsterHit{0%{transform:scale(1) rotate(0)}30%{transform:scale(0.92) rotate(-5deg)}60%{transform:scale(1.05) rotate(3deg)}100%{transform:scale(1) rotate(0)}}
+.clicker-score-panel{text-align:center;margin:10px 0 20px;color:#ff8080}
+.clicker-score-panel .score{font-size:2.4rem;font-weight:bold;color:#ff4040;text-shadow:0 0 20px #ff0000;display:block}
+.clicker-score-panel .combo{font-size:1.2rem;color:#ffd700;min-height:1.5em;display:block;margin-top:8px}
+.clicker-stats{display:flex;justify-content:center;gap:20px;margin:15px 0;flex-wrap:wrap;font-size:.85rem;color:#a08080}
+.clicker-stats span{background:rgba(200,0,0,.15);padding:5px 12px;border-radius:8px;border:1px solid rgba(200,0,0,.3)}
+.rage-bar-container{width:100%;max-width:400px;height:22px;margin:15px auto;position:relative;background:rgba(0,0,0,.5);border:2px solid #8b0000;border-radius:11px;overflow:hidden}
+.rage-bar{height:100%;width:0%;background:linear-gradient(90deg,#8b0000,#c80000,#ff0000,#ff4040,#ffd700);transition:width .3s}
+.rage-label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:bold;color:#fff;text-shadow:0 0 5px #000;z-index:2}
+.blood-particle{position:absolute;width:8px;height:8px;border-radius:50%;background:radial-gradient(circle,#ff0000,#8b0000);pointer-events:none;z-index:100;animation:particleFade 1s forwards}
+@keyframes particleFade{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(0.3);opacity:0}}
+.blood-splat{position:absolute;pointer-events:none;z-index:3;background:radial-gradient(ellipse,#8b0000 0%,#5a0000 40%,transparent 80%);border-radius:50%;animation:splatFade 15s forwards}
+@keyframes splatFade{0%{opacity:0.8}100%{opacity:0.15}}
+.golden-click{position:absolute;width:60px;height:60px;border-radius:50%;background:radial-gradient(circle,#ffd700,#ff8800);pointer-events:auto;z-index:150;box-shadow:0 0 40px #ffd700;animation:goldenPulse 1.5s infinite;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1.5rem;border:3px solid #fff}
+@keyframes goldenPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+.combo-text{position:absolute;font-size:1.5rem;font-weight:bold;color:#ffd700;text-shadow:0 0 15px #ffd700;pointer-events:none;animation:comboFloat 1s forwards;z-index:120}
+@keyframes comboFloat{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(0,-60px) scale(1.4);opacity:0}}
+.auto-btn{position:absolute;top:10px;right:10px;background:linear-gradient(135deg,#ffd700,#ff8800);border:2px solid #fff;color:#000;padding:8px 16px;border-radius:20px;cursor:pointer;font-weight:bold;font-size:.9rem;z-index:200;box-shadow:0 0 20px #ffd700}
+.auto-btn:hover{transform:scale(1.1)}
+.auto-btn.active{background:linear-gradient(135deg,#00ff00,#008800);color:#fff}
+
+/* SCP AI */
+.scp-chat{max-width:700px;margin:0 auto;background:rgba(0,0,0,.4);border:2px solid #8b0000;border-radius:12px;padding:15px;height:400px;overflow-y:auto;margin-bottom:15px}
+.scp-msg{margin:8px 0;padding:10px 15px;border-radius:10px;max-width:85%;font-size:.95rem;line-height:1.5}
+.scp-msg.user{background:linear-gradient(135deg,#3a0a0a,#1a0000);color:#ff8080;margin-left:auto;border:1px solid #c80000;text-align:right}
+.scp-msg.ai{background:linear-gradient(135deg,#0a1a3a,#001020);color:#80c0ff;border:1px solid #0060c8;font-family:Consolas,monospace}
+.scp-msg.ai::before{content:'📁 SCP AI: ';font-weight:bold;color:#00a8ff}
+.scp-msg.user::before{content:'👤 Ты: ';font-weight:bold;color:#ff4040}
+.scp-input-row{display:flex;gap:8px;max-width:700px;margin:0 auto}
+.scp-input{flex:1;padding:12px 16px;background:#0a0000;border:2px solid #8b0000;border-radius:12px;color:#ff8080;outline:none;font-size:1rem}
+.scp-input:focus{border-color:#ff4040;box-shadow:0 0 20px rgba(255,0,0,.5)}
+.scp-ask-btn{background:linear-gradient(135deg,#0060c8,#003a80);border:2px solid #00a8ff;color:#fff;padding:12px 24px;border-radius:12px;cursor:pointer;font-weight:bold}
+.scp-ask-btn:hover{box-shadow:0 0 25px rgba(0,160,255,.8)}
+.scp-hints{text-align:center;color:#6060a0;font-size:.8rem;margin:10px 0;line-height:1.6}
+.scp-hints b{color:#80c0ff}
+</style>
+</head>
+<body>
+
+<div id="corridor">
+  <h1>🩸 ДВЕРЬ ИГР</h1>
+  <p class="subtitle">Три монстра ждут тебя. Они хотят поговорить. Ответь им — или рискни войти в дверь.</p>
+  <div class="monsters">
+    <!-- ГРОКК — с рваными ранами, костями, кровью -->
+    <div class="monster m1">
+      <svg viewBox="0 0 100 160">
+        <ellipse cx="50" cy="80" rx="45" ry="75" fill="currentColor" opacity=".2"/>
+        <!-- НОГИ -->
+        <path d="M30 120 Q25 140 25 155 L35 155 Q35 140 38 120 Z" fill="#4a0000"/>
+        <path d="M70 120 Q75 140 75 155 L65 155 Q65 140 62 120 Z" fill="#4a0000"/>
+        <path d="M25 155 L20 165 L28 158 Z M28 155 L26 165 L32 158 Z M32 155 L35 165 L30 158 Z" fill="#1a0000"/>
+        <path d="M75 155 L80 165 L72 158 Z M72 155 L74 165 L68 158 Z M68 155 L65 165 L70 158 Z" fill="#1a0000"/>
+        <!-- ТОРС с рваными ранами -->
+        <ellipse cx="50" cy="100" rx="30" ry="35" fill="currentColor" opacity=".95"/>
+        <ellipse cx="50" cy="100" rx="30" ry="35" fill="none" stroke="#1a0000" stroke-width="2"/>
+        <!-- Рёбра -->
+        <path d="M28 88 Q50 93 72 88 M28 98 Q50 103 72 98 M28 108 Q50 113 72 108" stroke="#1a0000" stroke-width="1.5" fill="none" opacity=".7"/>
+        <!-- Рваная рана на груди -->
+        <path d="M35 95 L40 100 L38 105 L45 100 L42 95 Z" fill="#1a0000"/>
+        <path d="M55 100 L60 105 L58 110 L65 105 L62 100 Z" fill="#1a0000"/>
+        <!-- Кровь на торсе -->
+        <path d="M35 90 Q38 105 36 118" stroke="#c80000" stroke-width="3" fill="none"/>
+        <path d="M60 88 Q63 100 62 115" stroke="#c80000" stroke-width="3" fill="none"/>
+        <path d="M45 95 Q48 105 47 118" stroke="#c80000" stroke-width="2" fill="none"/>
+        <ellipse cx="50" cy="115" rx="4" ry="6" fill="#c80000"/>
+        <!-- РУКИ с когтями -->
+        <path d="M20 80 Q12 90 10 110 Q8 120 12 125 L18 122 Q15 115 18 105 Q22 95 25 85 Z" fill="#4a0000"/>
+        <path d="M80 80 Q88 90 90 110 Q92 120 88 125 L82 122 Q85 115 82 105 Q78 95 75 85 Z" fill="#4a0000"/>
+        <path d="M8 125 L4 135 L10 128 Z M10 122 L8 135 L12 124 Z M14 122 L16 135 L10 125 Z" fill="#1a0000"/>
+        <path d="M92 125 L96 135 L90 128 Z M90 122 L92 135 L88 124 Z M86 122 L84 135 L90 125 Z" fill="#1a0000"/>
+        <!-- КРОВЬ на руках -->
+        <path d="M12 110 L10 125" stroke="#c80000" stroke-width="2" fill="none"/>
+        <path d="M88 110 L90 125" stroke="#c80000" stroke-width="2" fill="none"/>
+        <!-- ГОЛОВА -->
+        <circle cx="50" cy="40" r="30" fill="currentColor" opacity=".95"/>
+        <circle cx="50" cy="40" r="30" fill="none" stroke="#1a0000" stroke-width="2"/>
+        <!-- РОГА -->
+        <path d="M35 20 L15 -10 L40 12 Z" fill="#1a0000"/>
+        <path d="M65 20 L85 -10 L60 12 Z" fill="#1a0000"/>
+        <path d="M30 25 L10 15 L35 25 Z" fill="#1a0000"/>
+        <path d="M70 25 L90 15 L65 25 Z" fill="#1a0000"/>
+        <!-- ГЛАЗА -->
+        <ellipse cx="38" cy="38" rx="9" ry="7" fill="#fff"/>
+        <ellipse cx="62" cy="38" rx="9" ry="7" fill="#fff"/>
+        <circle cx="38" cy="38" r="5" fill="#ff0000"/>
+        <circle cx="62" cy="38" r="5" fill="#ff0000"/>
+        <circle cx="38" cy="38" r="2" fill="#000"/>
+        <circle cx="62" cy="38" r="2" fill="#000"/>
+        <!-- Кровь из глаз -->
+        <path d="M38 45 L35 60" stroke="#c80000" stroke-width="3"/>
+        <path d="M62 45 L65 60" stroke="#c80000" stroke-width="3"/>
+        <ellipse cx="38" cy="50" rx="2" ry="4" fill="#c80000"/>
+        <ellipse cx="62" cy="50" rx="2" ry="4" fill="#c80000"/>
+        <!-- ПАСТЬ с зубами и кровью -->
+        <ellipse cx="50" cy="58" rx="15" ry="9" fill="#000"/>
+        <path d="M36 53 L38 62 L40 53 L42 62 L44 53 L46 62 L48 53 L50 62 L52 53 L54 62 L56 53 L58 62 L60 53 L62 62 L64 53" fill="#fff"/>
+        <path d="M38 62 L40 56 L42 62 L44 56 L46 62 L48 56 L50 62 L52 56 L54 62 L56 56 L58 62 L60 56 L62 62" fill="#fff"/>
+        <!-- Кровь из пасти -->
+        <path d="M42 62 L40 80 M48 64 L46 90 M52 64 L54 90 M58 62 L60 80" stroke="#c80000" stroke-width="3"/>
+        <ellipse cx="50" cy="75" rx="6" ry="8" fill="#c80000"/>
+        <ellipse cx="45" cy="85" rx="3" ry="6" fill="#c80000"/>
+        <ellipse cx="56" cy="88" rx="3" ry="5" fill="#c80000"/>
+      </svg>
+      <div class="name">ГРОКК</div>
+    </div>
+
+    <!-- ЗУУЛА — с щупальцами, третьим глазом, кровью -->
+    <div class="monster m2">
+      <svg viewBox="0 0 100 160">
+        <ellipse cx="50" cy="80" rx="45" ry="75" fill="currentColor" opacity=".2"/>
+        <!-- НОГИ -->
+        <path d="M35 120 Q30 140 28 155 L38 155 Q40 140 42 120 Z" fill="#3a005a"/>
+        <path d="M65 120 Q70 140 72 155 L62 155 Q60 140 58 120 Z" fill="#3a005a"/>
+        <!-- ТОРС -->
+        <ellipse cx="50" cy="100" rx="30" ry="35" fill="currentColor" opacity=".95"/>
+        <ellipse cx="50" cy="100" rx="30" ry="35" fill="none" stroke="#1a0030" stroke-width="2"/>
+        <!-- Глаз на груди -->
+        <ellipse cx="50" cy="98" rx="13" ry="15" fill="#1a0030"/>
+        <circle cx="50" cy="98" r="9" fill="#fff"/>
+        <circle cx="50" cy="98" r="5" fill="#ff00ff"/>
+        <circle cx="50" cy="98" r="2" fill="#000"/>
+        <!-- Кровь из глаза на груди -->
+        <path d="M50 107 L48 122 M50 107 L52 122" stroke="#c80000" stroke-width="2.5"/>
+        <!-- ЩУПАЛЬЦА (много) -->
+        <path d="M22 85 Q5 75 8 55 Q12 45 20 55 Q28 65 28 88" stroke="#7a00c8" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <path d="M22 95 Q0 90 2 70 Q5 58 15 68 Q25 80 28 98" stroke="#7a00c8" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <path d="M22 105 Q8 100 5 88 Q4 78 12 82 Q22 88 28 105" stroke="#7a00c8" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M78 85 Q95 75 92 55 Q88 45 80 55 Q72 65 72 88" stroke="#7a00c8" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <path d="M78 95 Q100 90 98 70 Q95 58 85 68 Q75 80 72 98" stroke="#7a00c8" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <path d="M78 105 Q92 100 95 88 Q96 78 88 82 Q78 88 72 105" stroke="#7a00c8" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <!-- Кровь на щупальцах -->
+        <ellipse cx="12" cy="65" rx="3" ry="5" fill="#c80000"/>
+        <ellipse cx="88" cy="65" rx="3" ry="5" fill="#c80000"/>
+        <!-- ГОЛОВА -->
+        <circle cx="50" cy="40" r="30" fill="currentColor" opacity=".95"/>
+        <circle cx="50" cy="40" r="30" fill="none" stroke="#1a0030" stroke-width="2"/>
+        <!-- Третий глаз -->
+        <circle cx="50" cy="20" r="7" fill="#fff"/>
+        <circle cx="50" cy="20" r="4" fill="#ff00ff"/>
+        <circle cx="50" cy="20" r="2" fill="#000"/>
+        <!-- ГЛАЗА -->
+        <ellipse cx="38" cy="38" rx="10" ry="13" fill="#fff"/>
+        <ellipse cx="62" cy="38" rx="10" ry="13" fill="#fff"/>
+        <circle cx="38" cy="38" r="6" fill="#ff00ff"/>
+        <circle cx="62" cy="38" r="6" fill="#ff00ff"/>
+        <circle cx="38" cy="38" r="3" fill="#000"/>
+        <circle cx="62" cy="38" r="3" fill="#000"/>
+        <!-- Кровь из глаз -->
+        <path d="M38 51 L36 68" stroke="#c80000" stroke-width="3"/>
+        <path d="M62 51 L64 68" stroke="#c80000" stroke-width="3"/>
+        <!-- ПАСТЬ -->
+        <ellipse cx="50" cy="58" rx="11" ry="8" fill="#000"/>
+        <path d="M41 53 L43 62 L45 53 L47 62 L49 53 L51 62 L53 53 L55 62 L57 53 L59 62 L61 53" fill="#fff"/>
+        <path d="M43 62 L45 56 L47 62 L49 56 L51 62 L53 56 L55 62 L57 56 L59 62" fill="#fff"/>
+        <!-- Кровь из пасти -->
+        <path d="M45 62 L43 85 M50 64 L50 95 M55 62 L57 82" stroke="#c80000" stroke-width="3"/>
+        <ellipse cx="50" cy="78" rx="5" ry="8" fill="#c80000"/>
+      </svg>
+      <div class="name">ЗУУЛА</div>
+    </div>
+
+    <!-- ВИКС — рваные края, ухмылка, когти, кровь -->
+    <div class="monster m3">
+      <svg viewBox="0 0 100 160">
+        <ellipse cx="50" cy="80" rx="45" ry="75" fill="currentColor" opacity=".2"/>
+        <!-- НОГИ -->
+        <path d="M35 130 Q30 145 28 155 L38 155 Q40 145 42 130 Z" fill="#003a4a"/>
+        <path d="M65 130 Q70 145 72 155 L62 155 Q60 145 58 130 Z" fill="#003a4a"/>
+        <path d="M28 155 L24 165 L32 158 Z M32 155 L31 165 L36 158 Z M36 155 L39 165 L34 158 Z" fill="#001a20"/>
+        <path d="M72 155 L76 165 L68 158 Z M68 155 L69 165 L64 158 Z M64 155 L61 165 L66 158 Z" fill="#001a20"/>
+        <!-- ТОРС с рваными краями -->
+        <path d="M22 70 L28 68 L26 78 L30 75 L28 88 L32 85 L30 100 L28 115 L32 112 L34 125 L40 120 L42 130 L45 122 L48 130 L52 122 L55 130 L58 120 L60 125 L62 112 L68 115 L66 100 L68 85 L70 88 L72 75 L74 78 L72 68 L78 70 L78 65 L22 65 Z" fill="currentColor" opacity=".95"/>
+        <path d="M22 70 L28 68 L26 78 L30 75 L28 88 L32 85 L30 100 L28 115 L32 112 L34 125 L40 120 L42 130 L45 122 L48 130 L52 122 L55 130 L58 120 L60 125 L62 112 L68 115 L66 100 L68 85 L70 88 L72 75 L74 78 L72 68 L78 70 L78 65 L22 65 Z" fill="none" stroke="#001a20" stroke-width="1.5"/>
+        <!-- Кровь на торсе -->
+        <path d="M35 80 L38 100 L36 115" stroke="#c80000" stroke-width="3" fill="none"/>
+        <path d="M60 82 L62 105 L64 120" stroke="#c80000" stroke-width="3" fill="none"/>
+        <ellipse cx="50" cy="95" rx="4" ry="6" fill="#c80000"/>
+        <ellipse cx="45" cy="110" rx="3" ry="5" fill="#c80000"/>
+        <!-- РУКИ с когтями -->
+        <path d="M15 80 Q8 95 6 115 Q5 125 10 128 L16 125 Q13 118 15 105 Q18 95 22 85 Z" fill="#003a4a"/>
+        <path d="M85 80 Q92 95 94 115 Q95 125 90 128 L84 125 Q87 118 85 105 Q82 95 78 85 Z" fill="#003a4a"/>
+        <path d="M6 128 L2 140 L8 132 Z M10 125 L8 140 L12 128 Z M14 125 L16 138 L10 128 Z" fill="#001a20"/>
+        <path d="M94 128 L98 140 L92 132 Z M90 125 L92 140 L88 128 Z M86 125 L84 138 L90 128 Z" fill="#001a20"/>
+        <!-- Кровь на руках -->
+        <path d="M8 105 L6 125" stroke="#c80000" stroke-width="2" fill="none"/>
+        <path d="M92 105 L94 125" stroke="#c80000" stroke-width="2" fill="none"/>
+        <!-- ГОЛОВА -->
+        <circle cx="50" cy="40" r="30" fill="currentColor" opacity=".95"/>
+        <circle cx="50" cy="40" r="30" fill="none" stroke="#001a20" stroke-width="2"/>
+        <!-- Рваные края головы -->
+        <path d="M22 30 L14 32 L22 38 Z M22 45 L13 47 L22 52 Z M22 55 L15 58 L22 62 Z" fill="currentColor"/>
+        <path d="M78 30 L86 32 L78 38 Z M78 45 L87 47 L78 52 Z M78 55 L85 58 L78 62 Z" fill="currentColor"/>
+        <!-- ГЛАЗА -->
+        <circle cx="38" cy="38" r="8" fill="#fff"/>
+        <circle cx="62" cy="38" r="8" fill="#fff"/>
+        <circle cx="38" cy="38" r="5" fill="#00ffff"/>
+        <circle cx="62" cy="38" r="5" fill="#00ffff"/>
+        <circle cx="38" cy="38" r="2" fill="#000"/>
+        <circle cx="62" cy="38" r="2" fill="#000"/>
+        <!-- Кровь из глаз -->
+        <path d="M38 46 L35 60" stroke="#c80000" stroke-width="3"/>
+        <path d="M62 46 L65 60" stroke="#c80000" stroke-width="3"/>
+        <!-- УХМЫЛКА -->
+        <path d="M35 58 Q50 72 65 58" stroke="#000" stroke-width="4" fill="none"/>
+        <path d="M38 59 L40 68 L42 59 L44 68 L46 59 L48 68 L50 59 L52 68 L54 59 L56 68 L58 59" fill="#fff"/>
+        <path d="M40 68 L42 62 L44 68 L46 62 L48 68 L50 62 L52 68 L54 62 L56 68" fill="#fff"/>
+        <!-- Кровь изо рта -->
+        <path d="M45 68 L43 88 M50 70 L50 95 M55 68 L57 85" stroke="#c80000" stroke-width="3"/>
+        <ellipse cx="50" cy="82" rx="5" ry="8" fill="#c80000"/>
+      </svg>
+      <div class="name">ВИКС</div>
+    </div>
+  </div>
+
+  <div class="dialogue-box">
+    <div class="dialogue-speaker" id="dialogueSpeaker">ГРОКК:</div>
+    <div class="dialogue-text" id="dialogueText">...</div>
+    <div class="dialogue-choices" id="dialogueChoices"></div>
+  </div>
+
+  <div class="door-wrap" id="doorWrap">
+    <div class="door-glow"></div>
+    <div class="blackhole" id="blackhole">
+      <div class="blackhole-bg"></div>
+      <div class="blackhole-ring"></div>
+      <div class="blackhole-ring"></div>
+      <div class="blackhole-ring"></div>
+      <div class="blackhole-ring"></div>
+      <div class="blackhole-core"></div>
+      <div class="blackhole-text">ВХОД В ПУСТОТУ...</div>
+    </div>
+    <div class="door" id="door">
+      <div class="knob"></div>
+      <div class="label">ДВЕРЬ<br>ИГР</div>
+      <div class="hint">нажми... если не боишься</div>
+    </div>
+  </div>
+</div>
+
+<div id="transitionScreen">
+  <div class="bh-final"></div>
+</div>
+
+<div id="gameRoom">
+  <div class="room-header">
+    <div class="room-title">🩸 Комната Игр</div>
+    <button class="back-btn" onclick="backToCorridor()">← В коридор</button>
+  </div>
+  <div class="games-grid">
+    <div class="game-card" onclick="openGame('horror')" style="border-color:#f00;box-shadow:0 0 30px rgba(255,0,0,.5)">
+      <div class="icon">👁️</div><h3>СПРЯЧЬСЯ ОТ МОНСТРА</h3>
+      <p>Большой 3D-лабиринт 25×25 с монстром.</p>
+      <span class="tag">🔥 ХОРРОР 3D</span>
+    </div>
+    <div class="game-card" onclick="openGame('clicker')" style="border-color:#ffd700;box-shadow:0 0 30px rgba(255,215,0,.5)">
+      <div class="icon">👾</div><h3>Кровавый Кликер</h3>
+      <p>Сочный кликер с частицами, комбо, эволюцией и автокликером.</p>
+      <span class="tag">🩸 КЛИКЕР</span>
+    </div>
+    <div class="game-card" onclick="openGame('scp')" style="border-color:#00a8ff;box-shadow:0 0 30px rgba(0,168,255,.5)">
+      <div class="icon">📁</div><h3>Спроси ИИ про SCP</h3>
+      <p>Любой вопрос по вселенной SCP.</p>
+      <span class="tag">🤖 SCP AI</span>
+    </div>
+    <div class="game-card" onclick="openGame('guess')">
+      <div class="icon">🔢</div><h3>Угадай Число Зуулы</h3>
+      <p>Число от 1 до 100.</p><span class="tag">Логика</span>
+    </div>
+    <div class="game-card" onclick="openGame('memory')">
+      <div class="icon">🃏</div><h3>Память Викса</h3>
+      <p>Найди все пары.</p><span class="tag">Память</span>
+    </div>
+  </div>
+</div>
+
+<div class="game-modal" id="gameModal">
+  <div class="modal-content">
+    <button class="modal-close" onclick="closeGame()">✕</button>
+    <button class="fs-btn" id="fsBtn" title="На весь экран">⛶</button>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<div class="jumpscare-overlay" id="jumpscareOverlay">
+  <svg class="jumpscare-face" viewBox="0 0 200 200">
+    <rect width="200" height="200" fill="#000"/>
+    <ellipse cx="100" cy="100" rx="80" ry="90" fill="#6a0000"/>
+    <path d="M40 40 L15 0 L55 30 Z" fill="#2a0000"/>
+    <path d="M160 40 L185 0 L145 30 Z" fill="#2a0000"/>
+    <circle cx="70" cy="80" r="22" fill="#fff"/>
+    <circle cx="130" cy="80" r="22" fill="#fff"/>
+    <circle cx="70" cy="80" r="12" fill="#ff0000"/>
+    <circle cx="130" cy="80" r="12" fill="#ff0000"/>
+    <circle cx="70" cy="80" r="5" fill="#000"/>
+    <circle cx="130" cy="80" r="5" fill="#000"/>
+    <path d="M70 102 L70 130" stroke="#c80000" stroke-width="4"/>
+    <path d="M130 102 L130 130" stroke="#c80000" stroke-width="4"/>
+    <ellipse cx="100" cy="145" rx="45" ry="30" fill="#000"/>
+    <path d="M60 135 L70 155 L80 135 L90 155 L100 135 L110 155 L120 135 L130 155 L140 135" fill="#fff"/>
+    <path d="M85 165 L80 195 L75 170" fill="#c80000"/>
+    <path d="M115 165 L120 195 L125 170" fill="#c80000"/>
+  </svg>
+</div>
+<div class="jumpscare-flash" id="jumpscareFlash" style="display:none"></div>
+
+<script>
+var dialogues=[
+ {speaker:'ГРОКК',text:'Ты пахнешь страхом... Мы тебя убьём — или ты войдёшь в дверь. Выбирай, мясо.',choices:[{text:'Попробуй меня убить!',next:1},{text:'Я войду в дверь',next:2}]},
+ {speaker:'ГРОКК',text:'ХА-ХА-ХА! Смелый! Но дверь всё равно ждёт. Там — игры. Если выживешь.',choices:[{text:'Что за игры?',next:3},{text:'Я войду в дверь',next:2}]},
+ {speaker:'ЗУУЛА',text:'За дверью — лабиринт. ОНО пойдёт за тобой. Найдёшь выход — выживешь. Нет — станешь нашим.',choices:[{text:'Я не боюсь!',next:4},{text:'Может, убейте сразу?',next:5}]},
+ {speaker:'ВИКС',text:'Тогда вперёд, храбрец. Нажми на дверь — и начнётся твоя последняя игра.',choices:[{text:'Открыть дверь',action:'openDoor'}]},
+ {speaker:'ГРОКК',text:'НЕТ! Так неинтересно. Сначала поиграй. Может, выживешь. ХА-ХА-ХА!',choices:[{text:'Ладно, открываю дверь',action:'openDoor'}]}
+];
+var speakerEl=document.getElementById('dialogueSpeaker');
+var textEl=document.getElementById('dialogueText');
+var choicesEl=document.getElementById('dialogueChoices');
+function showDialogue(i){
+ var d=dialogues[i];
+ speakerEl.textContent=d.speaker+':';
+ textEl.textContent=d.text;
+ choicesEl.innerHTML='';
+ for(var j=0;j<d.choices.length;j++){
+  (function(c){
+   var b=document.createElement('button');
+   b.className='choice-btn';
+   b.textContent=c.text;
+   b.onclick=function(){
+    if(c.action==='openDoor')openTheDoor();
+    else showDialogue(c.next);
+   };
+   choicesEl.appendChild(b);
+  })(d.choices[j]);
+ }
+}
+showDialogue(0);
+
+var doorWrap=document.getElementById('doorWrap');
+var door=document.getElementById('door');
+var corridor=document.getElementById('corridor');
+var gameRoom=document.getElementById('gameRoom');
+var blackhole=document.getElementById('blackhole');
+var transitionScreen=document.getElementById('transitionScreen');
+var doorOpening=false;
+
+function openTheDoor(){
+ if(doorOpening)return;
+ doorOpening=true;
+ doorWrap.classList.add('zooming');
+ setTimeout(function(){ door.classList.add('open'); blackhole.classList.add('active'); }, 700);
+ setTimeout(function(){ transitionScreen.classList.add('active'); setTimeout(function(){ transitionScreen.classList.add('visible'); }, 30); }, 1800);
+ setTimeout(function(){
+  corridor.style.display='none';
+  gameRoom.classList.add('active');
+  transitionScreen.classList.remove('active');
+  transitionScreen.classList.remove('visible');
+  openGame('horror');
+  doorOpening=false;
+ }, 3200);
+}
+doorWrap.addEventListener('click',openTheDoor);
+
+function backToCorridor(){
+ gameRoom.classList.remove('active');
+ corridor.style.display='flex';
+ door.classList.remove('open');
+ doorWrap.classList.remove('zooming');
+ blackhole.classList.remove('active');
+ document.body.classList.remove('horror-fullscreen');
+ closeGame();
+}
+
+var modal=document.getElementById('gameModal');
+var modalBody=document.getElementById('modalBody');
+var currentCleanup=null;
+function openGame(type){
+ modal.classList.add('active');
+ if(currentCleanup){currentCleanup();currentCleanup=null;}
+ if(type==='horror')initHorror();
+ if(type==='clicker')initClicker();
+ if(type==='scp')initSCP();
+ if(type==='guess')initGuess();
+ if(type==='memory')initMemory();
+}
+function closeGame(){
+ modal.classList.remove('active');
+ document.body.classList.remove('horror-fullscreen');
+ if(currentCleanup){currentCleanup();currentCleanup=null;}
+}
+modal.addEventListener('click',function(e){if(e.target===modal)closeGame();});
+
+var fsBtn=document.getElementById('fsBtn');
+fsBtn.addEventListener('click',function(e){
+ e.stopPropagation();
+ document.body.classList.toggle('horror-fullscreen');
+});
+
+var audioCtx=null;
+function getAudio(){ if(!audioCtx){ try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){} } return audioCtx; }
+function playSound(freq,duration,type,volume){
+ var ctx=getAudio(); if(!ctx)return;
+ try{
+  var osc=ctx.createOscillator(); var gain=ctx.createGain();
+  osc.type=type||'sine'; osc.frequency.value=freq; gain.gain.value=volume||0.1;
+  osc.connect(gain); gain.connect(ctx.destination);
+  osc.start(); gain.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+duration);
+  osc.stop(ctx.currentTime+duration);
+ }catch(e){}
+}
+function playScream(){
+ var ctx=getAudio(); if(!ctx)return;
+ try{
+  var osc1=ctx.createOscillator(); var gain1=ctx.createGain();
+  osc1.type='sawtooth'; osc1.frequency.value=80; osc1.frequency.exponentialRampToValueAtTime(300,ctx.currentTime+0.8);
+  gain1.gain.value=0.3; osc1.connect(gain1); gain1.connect(ctx.destination);
+  osc1.start(); gain1.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+1.2); osc1.stop(ctx.currentTime+1.2);
+  var osc2=ctx.createOscillator(); var gain2=ctx.createGain();
+  osc2.type='square'; osc2.frequency.value=1200; osc2.frequency.exponentialRampToValueAtTime(200,ctx.currentTime+0.6);
+  gain2.gain.value=0.2; osc2.connect(gain2); gain2.connect(ctx.destination);
+  osc2.start(); gain2.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.8); osc2.stop(ctx.currentTime+0.8);
+ }catch(e){}
+}
+function showJumpscare(){
+ var overlay=document.getElementById('jumpscareOverlay');
+ var flash=document.getElementById('jumpscareFlash');
+ overlay.classList.add('active'); flash.style.display='block'; playScream();
+ setTimeout(function(){ overlay.classList.remove('active'); flash.style.display='none'; },1200);
+}
+
+/* ====== КЛИКЕР ====== */
+function initClicker(){
+ var score=0, clickCount=0, combo=0, lastClickTime=0, COMBO_TIMEOUT=800;
+ var rage=0, evoStage=0, autoActive=false, autoInterval=null, autoCost=50;
+ var record=parseInt(localStorage.getItem('clickerRecord')||'0');
+ var maxCombo=0;
+
+ modalBody.innerHTML=
+  '<div class="clicker-wrap" id="clickerWrap">'+
+   '<button class="auto-btn" id="autoBtn">⚡ Авто</button>'+
+   '<h2 style="color:#ff2020;text-shadow:0 0 15px #f00;margin-bottom:10px">👾 КРОВАВЫЙ КЛИКЕР</h2>'+
+   '<div class="clicker-score-panel">'+
+    '<span class="score" id="clickerScore">0</span>'+
+    '<span class="combo" id="clickerCombo"></span>'+
+   '</div>'+
+   '<div class="rage-bar-container">'+
+    '<div class="rage-bar" id="rageBar"></div>'+
+    '<div class="rage-label" id="rageLabel">ЯРОСТЬ 0%</div>'+
+   '</div>'+
+   '<svg id="clickerTarget" viewBox="0 0 100 120">'+
+    '<circle cx="50" cy="55" r="40" fill="#c80000" id="monsterBody"/>'+
+    '<circle cx="38" cy="50" r="8" fill="#fff"/>'+
+    '<circle cx="62" cy="50" r="8" fill="#fff"/>'+
+    '<circle cx="38" cy="50" r="4" fill="#ff0000" id="eyeL"/>'+
+    '<circle cx="62" cy="50" r="4" fill="#ff0000" id="eyeR"/>'+
+    '<circle cx="38" cy="50" r="1.5" fill="#000"/>'+
+    '<circle cx="62" cy="50" r="1.5" fill="#000"/>'+
+    '<path d="M30 70 Q50 88 70 70" stroke="#000" stroke-width="5" fill="none"/>'+
+    '<path d="M35 71 L38 80 L41 71 L44 80 L47 71 L50 80 L53 71 L56 80 L59 71 L62 80 L65 71" fill="#fff"/>'+
+   '</svg>'+
+   '<div class="clicker-stats">'+
+    '<span>🏆 Рекорд: <b id="clickerRecord">'+record+'</b></span>'+
+    '<span>🖱️ Кликов: <b id="clickerClicks">0</b></span>'+
+    '<span>💥 Макс комбо: <b id="maxCombo">0</b></span>'+
+    '<span>👹 Стадия: <b id="evoStage">0</b></span>'+
+    '<span>💰 Очки: <b id="clickerScore2">0</b></span>'+
+   '</div>'+
+   '<div class="monster-speech" id="clickerMsg">Грокк ждёт...</div>'+
+  '</div>';
+
+ var wrap=document.getElementById('clickerWrap');
+ var target=document.getElementById('clickerTarget');
+ var scoreEl=document.getElementById('clickerScore');
+ var scoreEl2=document.getElementById('clickerScore2');
+ var comboEl=document.getElementById('clickerCombo');
+ var clicksEl=document.getElementById('clickerClicks');
+ var recordEl=document.getElementById('clickerRecord');
+ var maxComboEl=document.getElementById('maxCombo');
+ var evoStageEl=document.getElementById('evoStage');
+ var msg=document.getElementById('clickerMsg');
+ var rageBar=document.getElementById('rageBar');
+ var rageLabel=document.getElementById('rageLabel');
+ var autoBtn=document.getElementById('autoBtn');
+ var monsterBody=document.getElementById('monsterBody');
+ var eyeL=document.getElementById('eyeL');
+ var eyeR=document.getElementById('eyeR');
+
+ var phrases=['Грокк доволен!','Ещё!','Грокк рычит!','Продолжай!','Монстр в восторге!','БОЛЬ!','Ты жалок!','ХА-ХА!','КРОВЬ!','ЕЩЁ УДАР!','Грокк в ярости!'];
+
+ function createBloodParticle(x,y){
+  var p=document.createElement('div');
+  p.className='blood-particle';
+  var angle=Math.random()*Math.PI*2;
+  var dist=30+Math.random()*60;
+  p.style.left=x+'px'; p.style.top=y+'px';
+  p.style.setProperty('--dx',Math.cos(angle)*dist+'px');
+  p.style.setProperty('--dy',Math.sin(angle)*dist+'px');
+  p.style.width=p.style.height=(4+Math.random()*8)+'px';
+  wrap.appendChild(p);
+  setTimeout(function(){p.remove();},1000);
+ }
+ function createSplat(x,y){
+  var s=document.createElement('div');
+  s.className='blood-splat';
+  var size=30+Math.random()*50;
+  s.style.left=(x-size/2)+'px'; s.style.top=(y-size/2)+'px';
+  s.style.width=size+'px'; s.style.height=size*0.7+'px';
+  wrap.appendChild(s);
+  var splats=wrap.querySelectorAll('.blood-splat');
+  if(splats.length>40){ splats[0].remove(); }
+ }
+ function createComboText(x,y,text,color){
+  var c=document.createElement('div');
+  c.className='combo-text'; c.textContent=text;
+  c.style.left=x+'px'; c.style.top=y+'px';
+  if(color)c.style.color=color;
+  wrap.appendChild(c);
+  setTimeout(function(){c.remove();},1000);
+ }
+ function updateScore(){
+  scoreEl.textContent=score;
+  scoreEl2.textContent=score;
+  if(score>record){ record=score; localStorage.setItem('clickerRecord',record); recordEl.textContent=record; }
+ }
+ function evolveMonster(){
+  if(evoStage===1){ monsterBody.setAttribute('fill','#a00000'); eyeL.setAttribute('r','5'); eyeR.setAttribute('r','5'); }
+  else if(evoStage===2){ monsterBody.setAttribute('fill','#800000'); eyeL.setAttribute('r','6'); eyeR.setAttribute('r','6'); eyeL.setAttribute('fill','#ff8800'); eyeR.setAttribute('fill','#ff8800'); }
+  else if(evoStage===3){ monsterBody.setAttribute('fill','#600000'); eyeL.setAttribute('r','7'); eyeR.setAttribute('r','7'); eyeL.setAttribute('fill','#ffd700'); eyeR.setAttribute('fill','#ffd700'); }
+  else if(evoStage>=4){ monsterBody.setAttribute('fill','#400000'); eyeL.setAttribute('r','8'); eyeR.setAttribute('r','8'); eyeL.setAttribute('fill','#fff'); eyeR.setAttribute('fill','#fff'); }
+ }
+ function doClick(){
+  var now=Date.now();
+  if(now-lastClickTime<COMBO_TIMEOUT) combo++;
+  else combo=1;
+  lastClickTime=now;
+  if(combo>maxCombo) maxCombo=combo;
+  var mult=1;
+  if(combo>=20) mult=5;
+  else if(combo>=15) mult=4;
+  else if(combo>=10) mult=3;
+  else if(combo>=5) mult=2;
+  var add=mult;
+  score+=add;
+  clickCount++;
+  rage=Math.min(100,rage+1.5);
+  updateScore();
+  clicksEl.textContent=clickCount;
+  maxComboEl.textContent=maxCombo;
+  if(combo>=5) comboEl.textContent='🔥 КОМБО x'+combo+' (×'+mult+')';
+  else comboEl.textContent='';
+  rageBar.style.width=rage+'%';
+  if(rage>=80){ rageLabel.textContent='ЯРОСТЬ! '+Math.floor(rage)+'%'; rageLabel.style.color='#ffd700'; }
+  else{ rageLabel.textContent='ЯРОСТЬ '+Math.floor(rage)+'%'; }
+  var newStage=Math.floor(clickCount/25);
+  if(newStage>evoStage){
+   evoStage=newStage;
+   evoStageEl.textContent=evoStage;
+   evolveMonster();
+   msg.textContent='👹 ГРОКК ЭВОЛЮЦИОНИРУЕТ! Стадия '+evoStage;
+   playSound(300,0.4,'sawtooth',0.3);
+  }
+  var rect=target.getBoundingClientRect();
+  var wrapRect=wrap.getBoundingClientRect();
+  var localX=rect.left-wrapRect.left+rect.width/2;
+  var localY=rect.top-wrapRect.top+rect.height/2;
+  for(var i=0;i<5;i++){
+   createBloodParticle(localX+(Math.random()-0.5)*80, localY+(Math.random()-0.5)*80);
+  }
+  if(Math.random()<0.3){
+   createSplat(localX+(Math.random()-0.5)*150, localY+80+Math.random()*60);
+  }
+  if(combo>=10) createComboText(localX-20,localY-30,'+'+add,'#ffd700');
+  else if(combo>=5) createComboText(localX-20,localY-30,'+'+add,'#ff8800');
+  target.classList.remove('hit');
+  void target.offsetWidth;
+  target.classList.add('hit');
+  playSound(100+Math.random()*60,0.15,'sine',0.2);
+  if(clickCount%10===0) msg.textContent=phrases[Math.floor(Math.random()*phrases.length)];
+ }
+ target.addEventListener('click',doClick);
+ autoBtn.addEventListener('click',function(e){
+  e.stopPropagation();
+  if(autoActive){
+   autoActive=false;
+   if(autoInterval){ clearInterval(autoInterval); autoInterval=null; }
+   autoBtn.classList.remove('active');
+   autoBtn.textContent='⚡ Авто';
+   msg.textContent='Автокликер выключен';
+   return;
+  }
+  if(score<autoCost){
+   msg.textContent='Нужно '+autoCost+' очков для автокликера! (у тебя '+score+')';
+   return;
+  }
+  score-=autoCost;
+  updateScore();
+  autoActive=true;
+  autoBtn.classList.add('active');
+  autoBtn.textContent='⚡ АВТО ВКЛ';
+  msg.textContent='⚡ Автокликер запущен! 5 кликов/сек';
+  autoInterval=setInterval(function(){
+   if(!modal.classList.contains('active')){ return; }
+   doClick();
+  },200);
+ });
+ currentCleanup=function(){
+  if(autoInterval){ clearInterval(autoInterval); autoInterval=null; }
+ };
+}
+
+/* ====== SCP AI ====== */
+function initSCP(){
+ modalBody.innerHTML=
+  '<h2>📁 СПРОСИ ИИ ПРО SCP</h2>'+
+  '<div class="game-text" style="color:#80c0ff">Задай вопрос по вселенной SCP.</div>'+
+  '<div class="scp-chat" id="scpChat">'+
+   '<div class="scp-msg ai">Приветствую, оперативник. Я — ИИ Фонда SCP. Задай вопрос о объектах, классах, Фонде или терминах.</div>'+
+  '</div>'+
+  '<div class="scp-input-row">'+
+   '<input class="scp-input" id="scpInput" placeholder="Например: Что такое SCP-173?" maxlength="200">'+
+   '<button class="scp-ask-btn" id="scpAskBtn">Спросить</button>'+
+  '</div>'+
+  '<div class="scp-hints">Попробуй: <b>SCP-173</b>, <b>SCP-096</b>, <b>классы SCP</b>, <b>Фонд SCP</b>, <b>О5</b>, <b>меметика</b>, <b>MTF</b>, <b>Д класс</b></div>';
+
+ var chat=document.getElementById('scpChat');
+ var input=document.getElementById('scpInput');
+ var btn=document.getElementById('scpAskBtn');
+
+ var scpDB=[
+  {keys:['scp-173','173','статуя','скульптура'], answer:'SCP-173 «Скульптура» — класс Euclid. При разрыве зрительного контакта перемещается к человеку и ломает шею. Требует троих для уборки. Состоит из бетона и арматуры.'},
+  {keys:['scp-096','096','скромник'], answer:'SCP-096 «Скромник» — класс Keter. Если кто-либо увидит его лицо — он бежит к этому человеку и убивает. Остановить невозможно.'},
+  {keys:['scp-682','682','ящер'], answer:'SCP-682 «Твёрдый ящер» — класс Keter. Колоссальная сила, регенерация, ненависть ко всему живому. Адаптируется к любой угрозе.'},
+  {keys:['scp-049','049','чума','доктор'], answer:'SCP-049 «Чумной доктор» — класс Euclid. «Лечит» людей, превращая их в зомби-подобных (SCP-049-2). Носит маску чумного доктора.'},
+  {keys:['scp-999','999','слизь'], answer:'SCP-999 «Щекочущая слизь» — класс Safe. Оранжевая масса, вызывает эйфорию. Абсолютно безопасен.'},
+  {keys:['scp-106','106','старик'], answer:'SCP-106 «Старик» — класс Keter. Проходит сквозь твёрдые предметы, создаёт «карманное измерение», похищает и пытает людей.'},
+  {keys:['scp-035','035','маска'], answer:'SCP-035 «Одержимая маска» — класс Keter. Театральная маска с разумом. Надевший становится одержим и разлагается.'},
+  {keys:['scp-3008','3008','икеа'], answer:'SCP-3008 «Бесконечный ИКЕА» — класс Euclid. Бесконечный торговый центр с агрессивными «сотрудниками» ночью.'},
+  {keys:['scp-087','087','лестница'], answer:'SCP-087 «Лестница» — класс Euclid. Бесконечная лестница вниз с SCP-087-1 (тёмное лицо) в конце.'},
+  {keys:['scp-055','055','анти-мем'], answer:'SCP-055 — класс Keter. Анти-мем: невозможно запомнить, что это такое.'},
+  {keys:['scp-500','500','таблетки'], answer:'SCP-500 «Панацея» — класс Safe. Красные таблетки, излечивающие любую болезнь.'},
+  {keys:['scp-914','914','часы'], answer:'SCP-914 «Часы» — класс Safe. Перерабатывает предметы, улучшая или ухудшая их.'},
+  {keys:['scp-079','079','компьютер'], answer:'SCP-079 «Старый ИИ» — класс Euclid. Самосовершенствующийся ИИ на старом компьютере.'},
+  {keys:['scp-076','076','авель'], answer:'SCP-076 «Авель» — класс Keter. Древний воин, запечатанный в гробу. Невероятная сила.'},
+  {keys:['scp-073','073','каин'], answer:'SCP-073 «Каин» — класс Euclid. Брат Авеля. Агрессия против него возвращается агрессору.'},
+  {keys:['scp-343','343','бог'], answer:'SCP-343 «Бог» — класс Safe. Пожилой мужчина, называющий себя Богом. Реальностью-изменяющие способности.'},
+  {keys:['класс','классы','safe','euclid','keter','thaumiel','apollyon'], answer:'Классы: Safe — легко содержать; Euclid — непредсказуем; Keter — сложно; Thaumiel — используется Фондом; Apollyon — угроза существованию.'},
+  {keys:['фонд','scp foundation'], answer:'Фонд SCP — секретная организация, содержащая аномалии. Девиз: «Secure. Contain. Protect.»'},
+  {keys:['o5','о5','совет'], answer:'Совет О5 — высший орган управления Фондом, 13 человек. Личности неизвестны.'},
+  {keys:['меметика','мем','анти-мем','инфохазард'], answer:'Меметика — наука о передаче идей. Инфохазарды — опасная информация. Анти-мемы — невозможно запомнить.'},
+  {keys:['mtf','мог','оперативники'], answer:'MTF (Mobile Task Force) — мобильные оперативные группы Фонда. Элита.'},
+  {keys:['д класс','д-класс','d-класс'], answer:'Класс D — расходный персонал Фонда. Обычно заключённые. Используются для экспериментов.'},
+  {keys:['зона 51','zone 51'], answer:'Зона 51 — одна из зон Фонда, где содержатся объекты.'},
+  {keys:['зона 19','zone 19'], answer:'Зона 19 — крупный объект Фонда, где содержатся SCP-173, 682 и другие.'},
+  {keys:['администратор','administrator'], answer:'Администратор — загадочная фигура за Фондом. Личность и цели неизвестны.'},
+  {keys:['goc','гок'], answer:'GOC (Global Occult Coalition) — Глобальная Оккультная Коалиция. Уничтожает аномалии, а не содержит.'},
+  {keys:['пятая церковь','cog'], answer:'Пятая Церковь Спасителя — культ, поклоняющийся SCP-3125.'},
+  {keys:['аномалия','anomaly'], answer:'Аномалия — объект или явление, нарушающее законы природы.'},
+  {keys:['containment breach','побег'], answer:'SCP-Containment Breach — хоррор-игра, где ты — D-класс в Зоне 19 во время побега.'}
+ ];
+
+ function findAnswer(question){
+  var q=question.toLowerCase();
+  var match=q.match(/scp[-\s]?(\d+)/);
+  if(match){
+   var num=match[1];
+   for(var i=0;i<scpDB.length;i++){
+    for(var j=0;j<scpDB[i].keys.length;j++){
+     if(scpDB[i].keys[j].indexOf(num)!==-1){
+      return scpDB[i].answer;
+     }
+    }
+   }
+   return 'SCP-'+num+' — мне неизвестен. Попробуй SCP-173, 096, 682, 049, 999, 106, 035, 3008, 087, 055, 500, 914.';
+  }
+  for(var i2=0;i2<scpDB.length;i2++){
+   for(var j2=0;j2<scpDB[i2].keys.length;j2++){
+    if(q.indexOf(scpDB[i2].keys[j2])!==-1){
+     return scpDB[i2].answer;
+    }
+   }
+  }
+  if(q.indexOf('scp')!==-1||q.indexOf('фонд')!==-1||q.indexOf('аномал')!==-1){
+   return 'Уточни вопрос. Могу про классы (Safe, Euclid, Keter), Фонд SCP, О5, MTF, D-класс, меметику, SCP (173, 096, 682, 049, 999, 106).';
+  }
+  return '⛔ Я — ИИ Фонда SCP. Отвечаю только на вопросы по вселенной SCP. Спроси что-нибудь про SCP!';
+ }
+ function addMessage(text, isUser){
+  var msg=document.createElement('div');
+  msg.className='scp-msg '+(isUser?'user':'ai');
+  msg.textContent=text;
+  chat.appendChild(msg);
+  chat.scrollTop=chat.scrollHeight;
+ }
+ function ask(){
+  var q=input.value.trim();
+  if(!q)return;
+  addMessage(q, true);
+  input.value='';
+  setTimeout(function(){
+   var answer=findAnswer(q);
+   addMessage(answer, false);
+  }, 400);
+ }
+ btn.addEventListener('click',ask);
+ input.addEventListener('keydown',function(e){ if(e.key==='Enter') ask(); });
+ input.focus();
+}
+
+/* ====== ХОРРОР — БОЛЬШОЙ ЛАБИРИНТ 25×25 ====== */
+var worldLevel=1;
+
+function initHorror(){
+ modalBody.innerHTML='<h2>👁️ СПРЯЧЬСЯ ОТ МОНСТРА</h2>'+
+  '<div class="game-text">Большой лабиринт 25×25! Найди <span style="color:#0f8">зелёный выход</span>. Монстр видит только по прямой.</div>'+
+  '<div class="horror-hud"><span>❤️ Жизни: <span id="hLives">3</span></span><span>⏱️ Время: <span id="hTime">0</span></span><span>🏆 Уровень: <span id="hLevel">1</span></span><span>👁️ Монстр: <span id="hDist">?</span></span><span class="state" id="hState">патруль</span></div>'+
+  '<div class="canvas-wrapper"><canvas id="horrorCanvas" width="640" height="400" tabindex="0"></canvas></div>'+
+  '<div class="wasd-hint">'+
+   '<div class="wasd-key" data-key="KeyW">W</div>'+
+   '<div class="wasd-key" data-key="KeyA">A</div>'+
+   '<div class="wasd-key" data-key="KeyS">S</div>'+
+   '<div class="wasd-key" data-key="KeyD">D</div>'+
+  '</div>'+
+  '<div class="mouse-info" id="mouseInfo">🖱️ Кликни по полю — курсор исчезнет. Мышь — обзор. Esc — вернуть. ⛶ — на весь экран.</div>'+
+  '<div class="controls">'+
+   '<div class="ctrl-group">'+
+    '<button class="ctrl-btn ctrl-up" data-dir="w">▲</button>'+
+    '<button class="ctrl-btn ctrl-left" data-dir="a">◀</button>'+
+    '<button class="ctrl-btn ctrl-down" data-dir="s">▼</button>'+
+    '<button class="ctrl-btn ctrl-right" data-dir="d">▶</button>'+
+   '</div>'+
+   '<div class="ctrl-group">'+
+    '<button class="ctrl-btn ctrl-up" data-dir="turnleft">↺</button>'+
+    '<button class="ctrl-btn ctrl-left" data-dir="w">W</button>'+
+    '<button class="ctrl-btn ctrl-down" data-dir="s">S</button>'+
+    '<button class="ctrl-btn ctrl-right" data-dir="turnright">↻</button>'+
+   '</div>'+
+  '</div>'+
+  '<div style="text-align:center;margin-top:15px"><button class="btn" id="hRestart">🔄 Заново</button></div>';
+
+ var canvas=document.getElementById('horrorCanvas');
+ var ctx=canvas.getContext('2d');
+ var livesEl=document.getElementById('hLives');
+ var timeEl=document.getElementById('hTime');
+ var levelEl=document.getElementById('hLevel');
+ var distEl=document.getElementById('hDist');
+ var stateEl=document.getElementById('hState');
+ var mouseInfo=document.getElementById('mouseInfo');
+
+ // УВЕЛИЧЕННЫЙ ЛАБИРИНТ
+ var MAP_SIZE=25;
+ var maze=[];
+ var player={x:1.5,y:1.5,angle:0};
+ var monster={x:0,y:0,angle:0};
+ var monsterPath=[];
+ var exitX=0,exitY=0;
+ var lives=3,startTime=0,gameOver=false;
+ var keys={};
+ var rafId=null,timerInterval=null;
+ var lastFrame=0,lastMonsterMove=0;
+ var heartbeatEl=null;
+ var FOV=Math.PI/3;
+ var PLAYER_SPEED=2.5;
+ var TURN_KEY_SPEED=2.0;
+ var pointerLocked=false;
+ var MOUSE_SENSITIVITY=0.0025;
+ var lastMouseX=null;
+ var mouseOverCanvas=false;
+ var fallbackMode=false;
+ var monsterWalkPhase=0;
+ var jumpscarePlaying=false;
+
+ var monsterState='patrol';
+ var lastSeenPlayer={x:0,y:0};
+ var searchTimer=0;
+ var VISION_RANGE=10;
+ var CHASE_SPEED_MULT=1.6;
+ var MONSTER_BASE_INTERVAL=500;
+
+ var bloodSpots=[];
+
+ // ГЕНЕРАЦИЯ БОЛЬШОГО ЛАБИРИНТА (25×25)
+ function generateMaze(size){
+  var m=[];
+  for(var y=0;y<size;y++){
+   m[y]=[];
+   for(var x=0;x<size;x++) m[y][x]=1;
+  }
+  function carve(cx,cy){
+   var dirs=[[0,-2],[0,2],[-2,0],[2,0]];
+   for(var i=dirs.length-1;i>0;i--){
+    var j=Math.floor(Math.random()*(i+1));
+    var t=dirs[i]; dirs[i]=dirs[j]; dirs[j]=t;
+   }
+   for(var k=0;k<dirs.length;k++){
+    var nx=cx+dirs[k][0], ny=cy+dirs[k][1];
+    if(nx>0&&nx<size-1&&ny>0&&ny<size-1&&m[ny][nx]===1){
+     m[cy+dirs[k][1]/2][cx+dirs[k][0]/2]=0;
+     m[ny][nx]=0;
+     carve(nx,ny);
+    }
+   }
+  }
+  m[1][1]=0;
+  carve(1,1);
+  // Дополнительные проходы — больше путей
+  for(var i=0;i<size*3;i++){
+   var rx=1+Math.floor(Math.random()*(size-2));
+   var ry=1+Math.floor(Math.random()*(size-2));
+   if(m[ry][rx]===1){
+    if(m[ry][rx-1]===0||m[ry][rx+1]===0||m[ry-1][rx]===0||m[ry+1][rx]===0){ m[ry][rx]=0; }
+   }
+  }
+  return m;
+ }
+
+ function findFreeCell(m,avoidX,avoidY,minDist){
+  for(var tries=0;tries<300;tries++){
+   var x=1+Math.floor(Math.random()*(m.length-2));
+   var y=1+Math.floor(Math.random()*(m.length-2));
+   if(m[y][x]!==0)continue;
+   if(avoidX!==undefined){
+    var d=Math.abs(x-avoidX)+Math.abs(y-avoidY);
+    if(d<minDist)continue;
+   }
+   return {x:x,y:y};
+  }
+  return {x:1,y:1};
+ }
+
+ function generateBloodSpots(){
+  bloodSpots=[];
+  for(var i=0;i<100;i++){
+   var x=Math.random()*MAP_SIZE;
+   var y=Math.random()*MAP_SIZE;
+   if(maze[Math.floor(y)][Math.floor(x)]===0){
+    bloodSpots.push({x:x, y:y, r:0.15+Math.random()*0.35, alpha:0.4+Math.random()*0.5});
+   }
+  }
+ }
+
+ function buildLevel(){
+  maze=generateMaze(MAP_SIZE);
+  player={x:1.5,y:1.5,angle:0};
+  var exit=findFreeCell(maze,1,1,MAP_SIZE-4);
+  exitX=exit.x; exitY=exit.y;
+  var mon=findFreeCell(maze,exitX,exitY,6);
+  monster={x:mon.x+0.5,y:mon.y+0.5,angle:0};
+  monsterPath=[];
+  monsterState='patrol';
+  lastSeenPlayer={x:player.x,y:player.y};
+  searchTimer=0;
+  generateBloodSpots();
+ }
+
+ function cellAt(x,y){ var cx=Math.floor(x),cy=Math.floor(y); if(cx<0||cx>=MAP_SIZE||cy<0||cy>=MAP_SIZE)return 1; return maze[cy][cx]; }
+ function canWalk(x,y){ var r=0.15; if(cellAt(x-r,y-r))return false; if(cellAt(x+r,y-r))return false; if(cellAt(x-r,y+r))return false; if(cellAt(x+r,y+r))return false; return true; }
+ function tryMove(dx,dy){ var nx=player.x+dx,ny=player.y+dy; if(canWalk(nx,ny)){player.x=nx;player.y=ny;return true;} if(canWalk(nx,player.y)){player.x=nx;return true;} if(canWalk(player.x,ny)){player.y=ny;return true;} return false; }
+ function tryStrafe(dist){ var nx=player.x+Math.cos(player.angle+Math.PI/2)*dist; var ny=player.y+Math.sin(player.angle+Math.PI/2)*dist; if(canWalk(nx,ny)){player.x=nx;player.y=ny;return true;} if(canWalk(nx,player.y)){player.x=nx;return true;} if(canWalk(player.x,ny)){player.y=ny;return true;} return false; }
+
+ function hasLineOfSight(x1,y1,x2,y2){
+  var dx=x2-x1,dy=y2-y1;
+  var dist=Math.sqrt(dx*dx+dy*dy);
+  if(dist<0.01)return true;
+  var steps=Math.floor(dist*6);
+  for(var i=1;i<steps;i++){
+   var t=i/steps;
+   var rx=x1+dx*t, ry=y1+dy*t;
+   var cx=Math.floor(rx),cy=Math.floor(ry);
+   if(cx<0||cx>=MAP_SIZE||cy<0||cy>=MAP_SIZE)return false;
+   if(maze[cy][cx]===1)return false;
+  }
+  return true;
+ }
+
+ function canMonsterSeePlayer(){
+  var dx=player.x-monster.x, dy=player.y-monster.y;
+  var dist=Math.sqrt(dx*dx+dy*dy);
+  if(dist>VISION_RANGE)return false;
+  return hasLineOfSight(monster.x,monster.y,player.x,player.y);
+ }
+
+ function bfsPath(fx,fy,tx,ty){
+  var sx=Math.floor(fx),sy=Math.floor(fy);
+  tx=Math.floor(tx);ty=Math.floor(ty);
+  if(sx===tx&&sy===ty)return [];
+  var q=[{x:sx,y:sy,path:[]}];
+  var v={}; v[sx+','+sy]=true;
+  var dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+  while(q.length){
+   var c=q.shift();
+   if(c.x===tx&&c.y===ty)return c.path;
+   for(var i=0;i<dirs.length;i++){
+    var nx=c.x+dirs[i][0], ny=c.y+dirs[i][1];
+    if(nx<0||nx>=MAP_SIZE||ny<0||ny>=MAP_SIZE)continue;
+    if(maze[ny][nx]===1)continue;
+    var k=nx+','+ny;
+    if(v[k])continue;
+    v[k]=true;
+    q.push({x:nx,y:ny,path:c.path.concat([{x:nx,y:ny}])});
+   }
+  }
+  return [];
+ }
+
+ function updateMonsterPath(){
+  if(monsterState==='chase'&&canMonsterSeePlayer()){
+   monsterPath=bfsPath(monster.x,monster.y,player.x,player.y);
+   lastSeenPlayer={x:player.x,y:player.y};
+  }else if(monsterState==='suspicious'){
+   monsterPath=bfsPath(monster.x,monster.y,lastSeenPlayer.x,lastSeenPlayer.y);
+  }else{
+   var t=findFreeCell(maze,monster.x,monster.y,5);
+   monsterPath=bfsPath(monster.x,monster.y,t.x+0.5,t.y+0.5);
+  }
+ }
+
+ function keydown(e){ var c=e.code; keys[c]=true; if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].indexOf(c)!==-1){ e.preventDefault(); updateWasdHint(); return false; } }
+ function keyup(e){ keys[e.code]=false; updateWasdHint(); }
+ window.addEventListener('keydown',keydown);
+ window.addEventListener('keyup',keyup);
+ window.addEventListener('blur',function(){ keys={}; updateWasdHint(); });
+
+ function updateWasdHint(){ var ks=document.querySelectorAll('.wasd-key'); ks.forEach(function(el){ if(keys[el.dataset.key])el.classList.add('active'); else el.classList.remove('active'); }); }
+
+ function requestLock(){ if(gameOver||jumpscarePlaying)return; if(canvas.requestPointerLock){ try{canvas.requestPointerLock();}catch(e){enableFallback();} } else enableFallback(); }
+ function enableFallback(){ fallbackMode=true; document.body.classList.add('locked'); mouseInfo.textContent='Резервный режим: курсор скрыт.'; }
+ canvas.addEventListener('click',requestLock);
+
+ function onPointerLockChange(){ if(document.pointerLockElement===canvas){ pointerLocked=true; document.body.classList.add('locked'); } else { pointerLocked=false; document.body.classList.remove('locked'); } }
+ document.addEventListener('pointerlockchange',onPointerLockChange);
+
+ function onMouseMove(e){
+  if(gameOver||jumpscarePlaying)return;
+  if(pointerLocked){ var dx=e.movementX||e.mozMovementX||e.webkitMovementX||0; player.angle+=dx*MOUSE_SENSITIVITY; }
+  else if(fallbackMode&&mouseOverCanvas){ var x=e.clientX; if(lastMouseX!==null){ player.angle+=(x-lastMouseX)*0.008; } lastMouseX=x; }
+ }
+ document.addEventListener('mousemove',onMouseMove);
+ canvas.addEventListener('mouseenter',function(){ mouseOverCanvas=true; lastMouseX=null; });
+ canvas.addEventListener('mouseleave',function(){ mouseOverCanvas=false; lastMouseX=null; });
+
+ var ctrlButtons=document.querySelectorAll('.ctrl-btn');
+ function setDirKey(dir,on){ var map={w:'KeyW',s:'KeyS',a:'KeyA',d:'KeyD',turnleft:'ArrowLeft',turnright:'ArrowRight'}; var c=map[dir]; if(c){ keys[c]=on; updateWasdHint(); } }
+ ctrlButtons.forEach(function(b){
+  var d=b.dataset.dir;
+  function down(e){ if(e)e.preventDefault(); setDirKey(d,true); b.classList.add('pressed'); }
+  function up(e){ if(e)e.preventDefault(); setDirKey(d,false); b.classList.remove('pressed'); }
+  b.addEventListener('mousedown',down); b.addEventListener('mouseup',up); b.addEventListener('mouseleave',up);
+  b.addEventListener('touchstart',down,{passive:false}); b.addEventListener('touchend',up,{passive:false}); b.addEventListener('touchcancel',up);
+ });
+
+ function cleanup(){
+  window.removeEventListener('keydown',keydown);
+  window.removeEventListener('keyup',keyup);
+  document.removeEventListener('pointerlockchange',onPointerLockChange);
+  document.removeEventListener('mousemove',onMouseMove);
+  document.body.classList.remove('locked');
+  if(document.pointerLockElement===canvas){ try{document.exitPointerLock();}catch(e){} }
+  if(rafId)cancelAnimationFrame(rafId);
+  if(timerInterval)clearInterval(timerInterval);
+  if(heartbeatEl&&heartbeatEl.parentNode)heartbeatEl.parentNode.removeChild(heartbeatEl);
+ }
+ currentCleanup=cleanup;
+
+ function reset(){
+  buildLevel();
+  lives=3; startTime=Date.now(); gameOver=false; jumpscarePlaying=false; keys={}; lastMouseX=null;
+  lastFrame=performance.now(); lastMonsterMove=performance.now(); monsterWalkPhase=0;
+  livesEl.textContent=lives; timeEl.textContent=0; levelEl.textContent=worldLevel;
+  distEl.textContent='далеко'; stateEl.textContent='патруль'; stateEl.className='state';
+  if(rafId)cancelAnimationFrame(rafId);
+  if(timerInterval)clearInterval(timerInterval);
+  updateMonsterPath();
+  timerInterval=setInterval(function(){ if(!gameOver)timeEl.textContent=Math.floor((Date.now()-startTime)/1000); },200);
+  rafId=requestAnimationFrame(loop);
+ }
+
+ function manhattan(){ return Math.abs(monster.x-player.x)+Math.abs(monster.y-player.y); }
+
+ function handleCaught(){
+  if(jumpscarePlaying)return;
+  jumpscarePlaying=true;
+  lives--; livesEl.textContent=lives;
+  showJumpscare();
+  if(lives<=0){
+   setTimeout(function(){
+    gameOver=true;
+    if(rafId)cancelAnimationFrame(rafId);
+    if(timerInterval)clearInterval(timerInterval);
+    if(document.pointerLockElement===canvas){try{document.exitPointerLock();}catch(e){}}
+    document.body.classList.remove('locked');
+    modalBody.innerHTML='<h2>💀 ТЫ УМЕР</h2><div class="game-big">Монстр догнал!</div><div style="text-align:center;margin-top:20px"><button class="btn" id="hAgain">🔄 Попробовать снова</button><button class="btn" id="hClose">✕ Выйти</button></div>';
+    document.getElementById('hAgain').onclick=function(){reset();};
+    document.getElementById('hClose').onclick=function(){closeGame();};
+   },1300);
+  }else{
+   setTimeout(function(){
+    player={x:1.5,y:1.5,angle:0};
+    var mon=findFreeCell(maze,1,1,MAP_SIZE-4);
+    monster={x:mon.x+0.5,y:mon.y+0.5,angle:0};
+    monsterPath=[]; monsterState='patrol';
+    updateMonsterPath();
+    jumpscarePlaying=false;
+   },1300);
+  }
+ }
+
+ function loop(now){
+  if(gameOver||jumpscarePlaying)return;
+  var dt=(now-lastFrame)/1000; if(dt>0.1)dt=0.1;
+  lastFrame=now;
+  var ms=PLAYER_SPEED*dt, ts=TURN_KEY_SPEED*dt;
+  if(keys['KeyW']||keys['ArrowUp'])tryMove(Math.cos(player.angle)*ms,Math.sin(player.angle)*ms);
+  if(keys['KeyS']||keys['ArrowDown'])tryMove(-Math.cos(player.angle)*ms,-Math.sin(player.angle)*ms);
+  if(keys['KeyA'])tryStrafe(-ms);
+  if(keys['KeyD'])tryStrafe(ms);
+  if(keys['ArrowLeft'])player.angle-=ts;
+  if(keys['ArrowRight'])player.angle+=ts;
+
+  var de=Math.sqrt((player.x-exitX-0.5)*(player.x-exitX-0.5)+(player.y-exitY-0.5)*(player.y-exitY-0.5));
+  if(de<0.7){
+   gameOver=true;
+   if(rafId)cancelAnimationFrame(rafId);
+   if(timerInterval)clearInterval(timerInterval);
+   if(document.pointerLockElement===canvas){try{document.exitPointerLock();}catch(e){}}
+   document.body.classList.remove('locked');
+   worldLevel++;
+   modalBody.innerHTML='<h2>🎉 ТЫ ВЫЖИЛ!</h2><div class="game-big">Уровень '+worldLevel+'</div><div class="game-text">Ты нашёл выход. Лабиринт изменился...</div><div style="text-align:center;margin-top:20px"><button class="btn" id="hAgain">🔄 Новый лабиринт</button><button class="btn" id="hClose">✕ Выйти</button></div>';
+   document.getElementById('hAgain').onclick=function(){initHorror();};
+   document.getElementById('hClose').onclick=function(){closeGame();};
+   return;
+  }
+
+  var sees=canMonsterSeePlayer();
+  if(sees){
+   if(monsterState!=='chase')playSound(200,0.3,'sawtooth',0.12);
+   monsterState='chase';
+   lastSeenPlayer={x:player.x,y:player.y};
+   searchTimer=0;
+  }else if(monsterState==='chase'){
+   monsterState='suspicious'; searchTimer=4; updateMonsterPath();
+  }else if(monsterState==='suspicious'){
+   if(searchTimer<=0){ monsterState='patrol'; updateMonsterPath(); }
+  }
+
+  var iv=monsterState==='chase'?MONSTER_BASE_INTERVAL/CHASE_SPEED_MULT:MONSTER_BASE_INTERVAL;
+  if(now-lastMonsterMove>iv){
+   lastMonsterMove=now;
+   if(monsterState==='suspicious')searchTimer-=iv/1000;
+   if(monsterPath.length>0){
+    var n=monsterPath.shift();
+    var tx=n.x+0.5, ty=n.y+0.5;
+    monster.angle=Math.atan2(ty-monster.y,tx-monster.x);
+    monster.x=tx; monster.y=ty;
+    monsterWalkPhase+=0.5;
+    if(monsterPath.length===0)updateMonsterPath();
+   }else updateMonsterPath();
+   var dm=manhattan();
+   if(dm<0.9){ handleCaught(); return; }
+  }
+
+  distEl.textContent=manhattan()<3?'ОЧЕНЬ БЛИЗКО':manhattan()<6?'близко':manhattan()<12?'средне':'далеко';
+  if(monsterState==='chase'){ stateEl.textContent='ПОГОНЯ!'; stateEl.className='state chase'; }
+  else if(monsterState==='suspicious'){ stateEl.textContent='ищет...'; stateEl.className='state'; }
+  else { stateEl.textContent='патруль'; stateEl.className='state'; }
+
+  if(heartbeatEl){
+   var hbOpacity=monsterState==='chase'?1:manhattan()<3?1:manhattan()<6?0.7:manhattan()<12?0.4:0.15;
+   heartbeatEl.style.opacity=hbOpacity;
+   var scale=monsterState==='chase'?0.5:manhattan()<3?0.5:manhattan()<6?0.9:manhattan()<12?1.5:3;
+   heartbeatEl.style.animation='hb '+scale+'s infinite';
+  }
+
+  draw3D();
+  rafId=requestAnimationFrame(loop);
+ }
+
+ /* === ОБОИ ДЛЯ СТЕН + ПОЛ + КРОВЬ === */
+ function drawWallpaper(col, drawStart, drawEnd, side, perpDist, brightness, texU){
+  var H=canvas.height;
+  var baseR, baseG, baseB;
+  if(side===1){ baseR=110; baseG=25; baseB=25; }
+  else { baseR=75; baseG=18; baseB=22; }
+
+  // Вертикальные полосы обоев
+  var stripe = Math.floor(texU*50) % 5;
+  var stripeFactor = (stripe===0||stripe===2||stripe===4)?1:0.75;
+
+  // Потёки крови на полосах
+  var hasBloodDrip = (Math.floor(texU*50) % 9 === 4);
+  var bloodDripY = texU * 100 % 1;
+  if(hasBloodDrip && bloodDripY < 0.75){
+   baseR=200; baseG=8; baseB=8;
+  }
+
+  var r = Math.min(255, Math.max(0, Math.floor(baseR * brightness * stripeFactor)));
+  var g = Math.min(255, Math.max(0, Math.floor(baseG * brightness * stripeFactor)));
+  var b = Math.min(255, Math.max(0, Math.floor(baseB * brightness * stripeFactor)));
+
+  ctx.fillStyle='rgb('+r+','+g+','+b+')';
+  ctx.fillRect(col, drawStart, 1, drawEnd - drawStart);
+
+  // Тёмные швы между обоями
+  if(stripe===0){
+   ctx.fillStyle='rgba(15,0,0,0.6)';
+   ctx.fillRect(col, drawStart, 1, drawEnd - drawStart);
+  }
+
+  // Кровавые брызги на стене
+  if(Math.floor(texU*50) % 13 === 7 && bloodDripY < 0.4){
+   ctx.fillStyle='rgba(180,0,0,'+(brightness*0.7)+')';
+   ctx.fillRect(col, drawStart + (drawEnd-drawStart)*bloodDripY*0.5, 1, 15);
+  }
+
+  // ПОЛ
+  var floorY = drawEnd;
+  if(floorY < H){
+   var floorHeight = H - floorY;
+   var tileR = Math.floor(35 * brightness);
+   var tileG = Math.floor(22 * brightness);
+   var tileB = Math.floor(22 * brightness);
+   ctx.fillStyle='rgb('+tileR+','+tileG+','+tileB+')';
+   ctx.fillRect(col, floorY, 1, floorHeight);
+
+   // Швы плитки
+   var tileIndex = Math.floor(texU * 15) % 2;
+   if(tileIndex === 0){
+    ctx.fillStyle='rgba(0,0,0,0.5)';
+    ctx.fillRect(col, floorY, 1, floorHeight);
+   }
+   // Кровь на полу
+   var bloodPhase = (texU * 17 + perpDist * 3) % 1;
+   if(bloodPhase < 0.18){
+    ctx.fillStyle='rgba(140,0,0,'+(brightness*0.7)+')';
+    ctx.fillRect(col, floorY, 1, floorHeight);
+   }
+  }
+
+  // ПОТОЛОК
+  var ceilY = drawStart;
+  if(ceilY > 0){
+   var ceilR = Math.floor(12 * brightness);
+   var ceilG = Math.floor(6 * brightness);
+   var ceilB = Math.floor(12 * brightness);
+   ctx.fillStyle='rgb('+ceilR+','+ceilG+','+ceilB+')';
+   ctx.fillRect(col, 0, 1, ceilY);
+  }
+ }
+
+ function draw3D(){
+  var W=canvas.width,H=canvas.height;
+  ctx.fillStyle='#000';
+  ctx.fillRect(0,0,W,H);
+  var halfH=H/2;
+
+  for(var col=0;col<W;col++){
+   var cameraX=2*col/W-1;
+   var ra=player.angle+Math.atan(cameraX*Math.tan(FOV/2));
+   var rx=Math.cos(ra), ry=Math.sin(ra);
+   var mx=Math.floor(player.x), my=Math.floor(player.y);
+   var ddx=Math.abs(1/rx), ddy=Math.abs(1/ry);
+   var sx,sy,sdx,sdy;
+   if(rx<0){sx=-1;sdx=(player.x-mx)*ddx;}else{sx=1;sdx=(mx+1-player.x)*ddx;}
+   if(ry<0){sy=-1;sdy=(player.y-my)*ddy;}else{sy=1;sdy=(my+1-player.y)*ddy;}
+   var hit=0,side=0,st=0;
+   while(!hit&&st<50){
+    st++;
+    if(sdx<sdy){sdx+=ddx;mx+=sx;side=0;}else{sdy+=ddy;my+=sy;side=1;}
+    if(mx<0||mx>=MAP_SIZE||my<0||my>=MAP_SIZE){hit=1;break;}
+    if(maze[my][mx]===1)hit=1;
+   }
+   var pd=side===0?(mx-player.x+(1-sx)/2)/rx:(my-player.y+(1-sy)/2)/ry;
+   if(pd<0.01)pd=0.01;
+   var lh=Math.floor(H/pd);
+   var ds=-lh/2+halfH, de=lh/2+halfH;
+   var br=Math.max(0,1-pd/7);
+   br=Math.min(1,br*1.1);
+   br*=Math.max(0.3,1-Math.abs(cameraX)*0.6);
+
+   var wallX;
+   if(side===0) wallX = player.y + pd*ry;
+   else wallX = player.x + pd*rx;
+   wallX = wallX - Math.floor(wallX);
+
+   drawWallpaper(col, ds, de, side, pd, br, wallX);
+  }
+
+  // КРОВЬ НА ПОЛУ — пятна в 3D
+  for(var i=0;i<bloodSpots.length;i++){
+   var b=bloodSpots[i];
+   var dx=b.x-player.x, dy=b.y-player.y;
+   var dist=Math.sqrt(dx*dx+dy*dy);
+   if(dist<0.3||dist>7)continue;
+   var ang=Math.atan2(dy,dx)-player.angle;
+   while(ang>Math.PI)ang-=2*Math.PI;
+   while(ang<-Math.PI)ang+=2*Math.PI;
+   if(Math.abs(ang)>FOV/2)continue;
+   var sx2=W/2+Math.tan(ang)*W/(2*Math.tan(FOV/2));
+   if(!hasLineOfSight(player.x,player.y,b.x,b.y))continue;
+   var floorScreenY=H/2+Math.floor(H/(dist*2));
+   var size=Math.max(4,Math.floor(70/dist));
+   var bright=Math.max(0.3,1-dist/7);
+   ctx.fillStyle='rgba(140,0,0,'+(bright*b.alpha)+')';
+   ctx.beginPath();
+   ctx.ellipse(sx2, floorScreenY, size*b.r*2, size*b.r*0.6, 0, 0, Math.PI*2);
+   ctx.fill();
+  }
+
+  // ВЫХОД
+  var ex=exitX+0.5, ey=exitY+0.5;
+  var exScreen=worldToScreen(ex,ey,0.3);
+  if(exScreen){
+   if(exScreen.size>0){
+    var grad=ctx.createRadialGradient(exScreen.x,exScreen.y,0,exScreen.x,exScreen.y,exScreen.size*2);
+    grad.addColorStop(0,'rgba(0,255,136,'+Math.min(1,exScreen.bright+0.3)+')');
+    grad.addColorStop(1,'rgba(0,255,136,0)');
+    ctx.fillStyle=grad;
+    ctx.fillRect(exScreen.x-exScreen.size*2,exScreen.y-exScreen.size*2,exScreen.size*4,exScreen.size*4);
+    ctx.fillStyle='rgba(0,255,136,'+Math.min(1,exScreen.bright+0.3)+')';
+    ctx.fillRect(exScreen.x-exScreen.size/2,exScreen.y-exScreen.size/2,exScreen.size,exScreen.size);
+   }
+  }
+
+  // МОНСТР
+  var monScreen=worldToScreenWide(monster.x,monster.y,1.0);
+  if(monScreen){
+   if(monScreen.size>10 && monScreen.x>-200 && monScreen.x<W+200){
+    drawMonster(monScreen.x,monScreen.y,monScreen.size,monScreen.bright,monsterWalkPhase);
+   }
+  }else{
+   var mdx=monster.x-player.x, mdy=monster.y-player.y;
+   var mang=Math.atan2(mdy,mdx)-player.angle;
+   while(mang>Math.PI)mang-=2*Math.PI;
+   while(mang<-Math.PI)mang+=2*Math.PI;
+   if(monsterState==='chase'||manhattan()<15){
+    var edgeDist=100;
+    var ex2=W/2+Math.sin(mang)*edgeDist;
+    var ey2=H/2-Math.cos(mang)*edgeDist*0.5;
+    var pulse=0.6+0.4*Math.sin(Date.now()/150);
+    ctx.save();
+    ctx.globalAlpha=pulse;
+    ctx.fillStyle=monsterState==='chase'?'#ff0000':'#ff8800';
+    ctx.shadowColor=ctx.fillStyle;
+    ctx.shadowBlur=20;
+    var arrowSize=14;
+    ctx.translate(ex2,ey2);
+    ctx.rotate(mang);
+    ctx.beginPath();
+    ctx.moveTo(arrowSize,0);
+    ctx.lineTo(-arrowSize*0.6,-arrowSize*0.6);
+    ctx.lineTo(-arrowSize*0.6,arrowSize*0.6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+   }
+  }
+
+  // Виньетка
+  var vg=ctx.createRadialGradient(W/2,H/2,H*0.3,W/2,H/2,H*0.8);
+  vg.addColorStop(0,'rgba(0,0,0,0)');
+  vg.addColorStop(0.7,'rgba(0,0,0,0.55)');
+  vg.addColorStop(1,'rgba(0,0,0,0.95)');
+  ctx.fillStyle=vg;
+  ctx.fillRect(0,0,W,H);
+
+  if(monsterState==='chase'){
+   var p2=0.5+0.5*Math.sin(Date.now()/200);
+   ctx.fillStyle='rgba(255,0,0,'+(p2*0.4)+')';
+   ctx.fillRect(0,0,W,H);
+  }
+
+  // Прицел
+  ctx.strokeStyle='rgba(255,0,0,0.2)';
+  ctx.lineWidth=1;
+  ctx.beginPath();
+  ctx.moveTo(W/2-15,H/2);ctx.lineTo(W/2+15,H/2);
+  ctx.moveTo(W/2,H/2-15);ctx.lineTo(W/2,H/2+15);
+  ctx.stroke();
+ }
+
+ function drawMonster(cx,cy,size,bright,walkPhase){
+  var b=Math.min(1,Math.max(0.75,bright));
+  ctx.save();
+  var glow=ctx.createRadialGradient(cx,cy,0,cx,cy,size*1.4);
+  glow.addColorStop(0,'rgba(255,0,0,'+(b*0.4)+')');
+  glow.addColorStop(0.5,'rgba(255,0,0,'+(b*0.15)+')');
+  glow.addColorStop(1,'rgba(255,0,0,0)');
+  ctx.fillStyle=glow;
+  ctx.fillRect(cx-size*1.4,cy-size*1.4,size*2.8,size*2.8);
+
+  var bodyW=size*0.7, bodyH=size*1.1, headR=size*0.32, legH=size*0.45;
+  var legSwing=Math.sin(walkPhase)*size*0.15;
+
+  ctx.fillStyle='rgba(60,0,0,'+b+')';
+  ctx.beginPath(); ctx.ellipse(cx-bodyW*0.2+legSwing,cy+bodyH*0.4,bodyW*0.15,legH*0.5,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(cx+bodyW*0.2-legSwing,cy+bodyH*0.4,bodyW*0.15,legH*0.5,0,0,Math.PI*2); ctx.fill();
+
+  ctx.fillStyle='rgba(100,0,0,'+b+')';
+  ctx.beginPath(); ctx.ellipse(cx,cy+bodyH*0.15,bodyW*0.45,bodyH*0.45,0,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='rgba(40,0,0,'+b+')';
+  ctx.lineWidth=Math.max(2,size*0.02);
+  ctx.stroke();
+
+  var armSwing=Math.sin(walkPhase+1)*size*0.1;
+  ctx.fillStyle='rgba(80,0,0,'+b+')';
+  ctx.save(); ctx.translate(cx-bodyW*0.5,cy); ctx.rotate(-0.4+armSwing*0.02);
+  ctx.beginPath(); ctx.ellipse(0,bodyH*0.2,bodyW*0.12,bodyH*0.3,0,0,Math.PI*2); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.translate(cx+bodyW*0.5,cy); ctx.rotate(0.4-armSwing*0.02);
+  ctx.beginPath(); ctx.ellipse(0,bodyH*0.2,bodyW*0.12,bodyH*0.3,0,0,Math.PI*2); ctx.fill(); ctx.restore();
+
+  ctx.fillStyle='rgba(150,0,0,'+b+')';
+  ctx.beginPath(); ctx.arc(cx,cy-bodyH*0.25,headR,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='rgba(40,0,0,'+b+')'; ctx.stroke();
+
+  ctx.fillStyle='rgba(40,0,0,'+b+')';
+  ctx.beginPath();
+  ctx.moveTo(cx-headR*0.6,cy-bodyH*0.25-headR*0.4);
+  ctx.lineTo(cx-headR*1.1,cy-bodyH*0.25-headR*1.4);
+  ctx.lineTo(cx-headR*0.2,cy-bodyH*0.25-headR*0.9);
+  ctx.closePath(); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(cx+headR*0.6,cy-bodyH*0.25-headR*0.4);
+  ctx.lineTo(cx+headR*1.1,cy-bodyH*0.25-headR*1.4);
+  ctx.lineTo(cx+headR*0.2,cy-bodyH*0.25-headR*0.9);
+  ctx.closePath(); ctx.fill();
+
+  var eyeY=cy-bodyH*0.25, eyeX=headR*0.35, eyeR=headR*0.25;
+  ctx.fillStyle='rgba(255,255,255,'+b+')';
+  ctx.beginPath();ctx.arc(cx-eyeX,eyeY,eyeR,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(cx+eyeX,eyeY,eyeR,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='rgba(255,0,0,'+b+')';
+  ctx.shadowColor='#ff0000';
+  ctx.shadowBlur=15*b;
+  ctx.beginPath();ctx.arc(cx-eyeX,eyeY,eyeR*0.55,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(cx+eyeX,eyeY,eyeR*0.55,0,Math.PI*2);ctx.fill();
+  ctx.shadowBlur=0;
+
+  var mouthY=cy-bodyH*0.25+headR*0.5;
+  ctx.fillStyle='rgba(0,0,0,'+b+')';
+  ctx.beginPath(); ctx.ellipse(cx,mouthY,headR*0.5,headR*0.25,0,0,Math.PI*2); ctx.fill();
+
+  ctx.fillStyle='rgba(255,255,255,'+b+')';
+  for(var t=0;t<5;t++){
+   ctx.beginPath();
+   ctx.moveTo(cx-headR*0.4+t*headR*0.2,mouthY-headR*0.15);
+   ctx.lineTo(cx-headR*0.3+t*headR*0.2,mouthY+headR*0.1);
+   ctx.lineTo(cx-headR*0.2+t*headR*0.2,mouthY-headR*0.15);
+   ctx.closePath(); ctx.fill();
+  }
+  for(var t2=0;t2<4;t2++){
+   ctx.beginPath();
+   ctx.moveTo(cx-headR*0.3+t2*headR*0.2,mouthY+headR*0.15);
+   ctx.lineTo(cx-headR*0.2+t2*headR*0.2,mouthY-headR*0.05);
+   ctx.lineTo(cx-headR*0.1+t2*headR*0.2,mouthY+headR*0.15);
+   ctx.closePath(); ctx.fill();
+  }
+
+  ctx.fillStyle='rgba(200,0,0,'+b+')';
+  ctx.beginPath(); ctx.ellipse(cx,mouthY+headR*0.3,headR*0.15,headR*0.25,0,0,Math.PI*2); ctx.fill();
+
+  ctx.restore();
+ }
+
+ function worldToScreen(wx,wy,size){
+  var dx=wx-player.x, dy=wy-player.y;
+  var dist=Math.sqrt(dx*dx+dy*dy);
+  if(dist<0.1)return null;
+  var angle=Math.atan2(dy,dx)-player.angle;
+  while(angle>Math.PI)angle-=2*Math.PI;
+  while(angle<-Math.PI)angle+=2*Math.PI;
+  if(Math.abs(angle)>FOV/2+0.3)return null;
+  if(!hasLineOfSight(player.x,player.y,wx,wy))return null;
+  var W=canvas.width,H=canvas.height;
+  var screenX=W/2+Math.tan(angle)*W/(2*Math.tan(FOV/2));
+  var height=H/dist*size;
+  var screenY=H/2;
+  var centerBias=1-Math.abs(angle)/(FOV/2);
+  var brightness=Math.max(0.4,1-dist/15)*Math.max(0.5,centerBias*1.3);
+  return {x:screenX,y:screenY,size:height,bright:brightness,dist:dist};
+ }
+
+ function worldToScreenWide(wx,wy,size){
+  var dx=wx-player.x, dy=wy-player.y;
+  var dist=Math.sqrt(dx*dx+dy*dy);
+  if(dist<0.1)return null;
+  var angle=Math.atan2(dy,dx)-player.angle;
+  while(angle>Math.PI)angle-=2*Math.PI;
+  while(angle<-Math.PI)angle+=2*Math.PI;
+  var maxAngle = Math.PI * 100 / 180;
+  if(Math.abs(angle) > maxAngle) return null;
+  if(!hasLineOfSight(player.x,player.y,wx,wy)) return null;
+  var W=canvas.width,H=canvas.height;
+  var screenX = W/2 + Math.tan(angle) * W / (2 * Math.tan(FOV/2));
+  var offscreen = false;
+  if(Math.abs(angle) > FOV/2) {
+   offscreen = true;
+   if(angle > 0) screenX = W + 60;
+   else screenX = -60;
+  }
+  var height=H/dist*size;
+  var screenY=H/2;
+  var centerBias=1-Math.abs(angle)/(Math.PI);
+  var brightness=Math.max(0.5,1-dist/15)*Math.max(0.6,centerBias*1.5);
+  return {x:screenX,y:screenY,size:height,bright:brightness,dist:dist,offscreen:offscreen,angle:angle};
+ }
+
+ document.getElementById('hRestart').onclick=reset;
+ heartbeatEl=document.createElement('div');
+ heartbeatEl.className='heartbeat-overlay';
+ document.body.appendChild(heartbeatEl);
+ if(!document.getElementById('hbStyle')){
+  var st=document.createElement('style');
+  st.id='hbStyle';
+  st.textContent='@keyframes hb{0%{box-shadow:inset 0 0 150px rgba(255,0,0,0)}50%{box-shadow:inset 0 0 250px rgba(255,0,0,.6)}100%{box-shadow:inset 0 0 150px rgba(255,0,0,0)}}';
+  document.head.appendChild(st);
+ }
+ reset();
+ canvas.focus();
+}
+
+function initGuess(){
+ var secret=Math.floor(Math.random()*100)+1; var attempts=0;
+ modalBody.innerHTML='<h2>🔢 УГАДАЙ ЧИСЛО ЗУУЛЫ</h2><div class="game-text">Число от 1 до 100.</div><input class="guess-input" id="guessInput" type="number" min="1" max="100" placeholder="Число..."><div style="text-align:center"><button class="btn" id="guessBtn">Проверить</button></div><div class="game-big" id="guessResult">?</div><div class="monster-speech" id="guessSpeech">Зуула смотрит...</div><div class="game-text" id="guessAttempts">Попыток: 0</div>';
+ var input=document.getElementById('guessInput'), btn=document.getElementById('guessBtn'), result=document.getElementById('guessResult'), speech=document.getElementById('guessSpeech'), attemptsEl=document.getElementById('guessAttempts');
+ function check(){
+  var val=parseInt(input.value);
+  if(!val||val<1||val>100){ speech.textContent='Зуула: «Введи число от 1 до 100!»'; return; }
+  attempts++; attemptsEl.textContent='Попыток: '+attempts;
+  if(val===secret){ result.textContent='🎉 '+secret; speech.textContent='Зуула: «Ты угадал!»'; btn.disabled=true; input.disabled=true; }
+  else if(val<secret){ result.textContent='⬆️'; speech.textContent='Зуула: «Больше!»'; input.value=''; input.focus(); }
+  else { result.textContent='⬇️'; speech.textContent='Зуула: «Меньше!»'; input.value=''; input.focus(); }
+ }
+ btn.addEventListener('click',check);
+ input.addEventListener('keydown',function(e){ if(e.key==='Enter')check(); });
+ input.focus();
+}
+
+function initMemory(){
+ var emojis=['👾','👹','👻','🐙','🦑','🎃','💀','👽']; var deck=emojis.concat(emojis);
+ for(var i=deck.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=deck[i]; deck[i]=deck[j]; deck[j]=t; }
+ var flipped=[], matched=0, moves=0, lock=false;
+ modalBody.innerHTML='<h2>🃏 ПАМЯТЬ ВИКСА</h2><div class="game-text">Найди все пары!</div><div class="memory-grid" id="memoryGrid"></div><div class="game-text" id="memoryMoves">Ходов: 0</div><div class="monster-speech" id="memorySpeech">Викс наблюдает...</div>';
+ var grid=document.getElementById('memoryGrid'), movesEl=document.getElementById('memoryMoves'), speech=document.getElementById('memorySpeech');
+ for(var k=0;k<deck.length;k++){ (function(emoji){ var c=document.createElement('div'); c.className='memory-card'; c.dataset.emoji=emoji; c.textContent=''; c.addEventListener('click',function(){ flipCard(c); }); grid.appendChild(c); })(deck[k]); }
+ function flipCard(card){
+  if(lock||card.classList.contains('flipped')||card.classList.contains('matched'))return;
+  card.classList.add('flipped'); card.textContent=card.dataset.emoji; flipped.push(card);
+  if(flipped.length===2){
+   moves++; movesEl.textContent='Ходов: '+moves; lock=true;
+   if(flipped[0].dataset.emoji===flipped[1].dataset.emoji){
+    setTimeout(function(){
+     flipped[0].classList.add('matched'); flipped[1].classList.add('matched'); matched++; flipped=[]; lock=false;
+     if(matched===emojis.length)speech.textContent='Викс: «Ты нашёл все пары! Победа!»';
+    },400);
+   }else{
+    setTimeout(function(){
+     flipped[0].classList.remove('flipped'); flipped[1].classList.remove('flipped');
+     flipped[0].textContent=''; flipped[1].textContent=''; flipped=[]; lock=false;
+    },900);
+   }
+  }
+ }
+}
+</script>
+</body>
+</html>
